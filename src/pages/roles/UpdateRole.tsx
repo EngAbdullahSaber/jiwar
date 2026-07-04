@@ -70,6 +70,9 @@ const RESOURCE_GROUPS: Record<string, string[]> = {
   client: ["client-payment"],
 };
 
+const CREATE_ONLY_RESOURCES = new Set(["project-media", "salesman-paid-log", "client-payment"]);
+const READ_ONLY_RESOURCES = new Set(["resources-dashboard", "finance-dashboard"]);
+
 const RESOURCE_ICONS: Record<string, any> = {
   user: Users,
   role: Shield,
@@ -159,6 +162,7 @@ export default function UpdateRole() {
 
           if (parentResource) {
             p.actions.forEach((action) => {
+              if (CREATE_ONLY_RESOURCES.has(resource) && action !== "CREATE") return;
               if (
                 !acc[target].subPermissions.some(
                   (sp) => sp.resource === resource && sp.action === action,
@@ -505,6 +509,8 @@ export default function UpdateRole() {
                                 RESOURCE_ICONS[module.resource] || Shield;
                               const allActions = Object.keys(
                                 module.actions,
+                              ).filter((a) =>
+                                READ_ONLY_RESOURCES.has(module.resource) ? a === "READ" : true,
                               ).sort((a, b) => {
                                 const ai = ACTION_ORDER.indexOf(a);
                                 const bi = ACTION_ORDER.indexOf(b);
