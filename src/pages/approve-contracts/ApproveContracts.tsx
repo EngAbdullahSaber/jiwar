@@ -293,7 +293,7 @@ export default function ApproveContracts() {
       headerClassName: "text-center",
       cell: (c) => (
         <div className="flex items-center justify-center gap-2">
-          <Can I="UPDATE" a="contract">
+          <Can I="UPDATE" a="contract-approval">
             {isSalesManager && !c.salesManagerApproval && (
               <button
                 onClick={() => {
@@ -343,7 +343,7 @@ export default function ApproveContracts() {
           </Can>
 
           {c.pdfUrl && (
-            <Can I="READ" a="contract">
+            <Can I="READ" a="contract-approval">
               <a
                 href={buildImageUrl(c.pdfUrl) ?? ""}
                 target="_blank"
@@ -356,7 +356,7 @@ export default function ApproveContracts() {
             </Can>
           )}
 
-          <Can I="DELETE" a="contract">
+          <Can I="DELETE" a="contract-approval">
             <button
               onClick={() => {
                 setSelectedContractId(c.id);

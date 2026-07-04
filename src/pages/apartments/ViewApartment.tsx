@@ -1,7 +1,7 @@
 ﻿import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { useAppSelector } from "@/hooks/useRedux";
+import { usePermissions } from "@/hooks/usePermissions";
 import { TopHeader } from "../../components/TopHeader";
 import { Link, useRoute, useLocation } from "wouter";
 import {
@@ -107,15 +107,8 @@ export default function ViewApartment() {
   const [, params] = useRoute("/apartments/:id");
   const [, setLocation] = useLocation();
   const id = params?.id;
-  const { user } = useAppSelector((state) => state.auth);
-  const roleName = user?.role?.name?.toLowerCase() ?? "";
-  const canCreateContract =
-    roleName === "admin" ||
-    roleName === "salesman" ||
-    roleName === "sales Man" ||
-    roleName === "sales man" ||
-    roleName === "Sales man" ||
-    roleName === "Sales Man";
+  const { canCreate } = usePermissions();
+  const canCreateContract = canCreate("contract");
 
   const { data: response, isLoading } = useQuery<ApartmentResponse>({
     queryKey: ["apartment", id],

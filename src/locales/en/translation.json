@@ -266,10 +266,16 @@
     "togglePermissions": "Toggle granular permissions per module",
     "searchModules": "Search modules...",
     "componentModule": "Component Module",
-    "read": "View Page",
+    "read": "View",
     "createPerm": "Create",
     "edit": "Edit",
     "delete": "Delete",
+    "actionDesc": {
+      "read": "Can view and browse existing records",
+      "create": "Can add new records to the system",
+      "update": "Can modify and edit existing records",
+      "delete": "Can permanently remove records"
+    },
     "authorizedDeployment": "Authorized deployment requested",
     "cancelDeployment": "Cancel Deployment",
     "commitRole": "Commit New Role",

@@ -19,6 +19,10 @@ import {
   Sparkles,
   Fingerprint,
   Info,
+  Eye,
+  Plus,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
@@ -47,6 +51,8 @@ function PermissionCard({
   action,
   title,
   description,
+  icon: ActionIcon,
+  iconColor,
   isChecked,
   onToggle,
 }: {
@@ -54,6 +60,8 @@ function PermissionCard({
   action: string;
   title: string;
   description: string;
+  icon?: any;
+  iconColor?: string;
   isChecked: boolean;
   onToggle: (id: number, action: string) => void;
 }) {
@@ -85,9 +93,16 @@ function PermissionCard({
           </svg>
         )}
       </div>
-      <div>
-        <p className="text-sm font-bold text-gray-900 dark:text-white">{title}</p>
-        <p className="text-[11px] text-gray-400 font-medium">{description}</p>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          {ActionIcon && (
+            <span className={`inline-flex items-center justify-center w-4 h-4 rounded shrink-0 ${iconColor}`}>
+              <ActionIcon className="w-3 h-3" />
+            </span>
+          )}
+          <p className="text-sm font-bold text-gray-900 dark:text-white">{title}</p>
+        </div>
+        <p className="text-[11px] text-gray-400 font-medium leading-relaxed">{description}</p>
       </div>
     </div>
   );
@@ -224,7 +239,16 @@ export default function CreateRole() {
     });
   }, []);
 
-  // Memoize actionLabels
+  const actionMeta: Record<string, { label: string; description: string; icon: any; iconColor: string }> = useMemo(
+    () => ({
+      READ:   { label: t("roles.read"),       description: t("roles.actionDesc.read"),   icon: Eye,    iconColor: "text-blue-500"    },
+      CREATE: { label: t("roles.createPerm"), description: t("roles.actionDesc.create"), icon: Plus,   iconColor: "text-emerald-500"  },
+      UPDATE: { label: t("roles.edit"),       description: t("roles.actionDesc.update"), icon: Pencil, iconColor: "text-amber-500"    },
+      DELETE: { label: t("roles.delete"),     description: t("roles.actionDesc.delete"), icon: Trash2, iconColor: "text-rose-500"     },
+    }),
+    [t],
+  );
+
   const actionLabels: Record<string, string> = useMemo(
     () => ({
       READ: t("roles.read"),
@@ -512,47 +536,34 @@ export default function CreateRole() {
                               <div className="p-4 grid grid-cols-2 gap-3">
                                 {allActions.map((action) => {
                                   const permissionId = module.actions[action];
-                                  const isChecked = selectedKeys.has(
-                                    `${permissionId}|${action}`,
-                                  );
+                                  const isChecked = selectedKeys.has(`${permissionId}|${action}`);
+                                  const meta = actionMeta[action];
                                   return (
                                     <PermissionCard
                                       key={action}
                                       id={permissionId}
                                       action={action}
-                                      title={actionLabels[action] ?? action}
-                                      description={t("roles.allowActionOn", {
-                                        defaultValue: `Allow ${actionLabels[action] ?? action} on {{resource}}`,
-                                        resource: t(
-                                          `roles.resources.${module.resource.toLowerCase()}`,
-                                          { defaultValue: module.resource },
-                                        ),
-                                      })}
+                                      title={meta?.label ?? action}
+                                      description={meta?.description ?? action}
+                                      icon={meta?.icon}
+                                      iconColor={meta?.iconColor}
                                       isChecked={isChecked}
                                       onToggle={togglePermission}
                                     />
                                   );
                                 })}
                                 {module.subPermissions.map((sp) => {
-                                  const isChecked = selectedKeys.has(
-                                    `${sp.id}|${sp.action}`,
-                                  );
+                                  const isChecked = selectedKeys.has(`${sp.id}|${sp.action}`);
+                                  const meta = actionMeta[sp.action];
                                   return (
                                     <PermissionCard
                                       key={`${sp.resource}-${sp.action}`}
                                       id={sp.id}
                                       action={sp.action}
-                                      title={t(
-                                        `roles.resources.${sp.resource.toLowerCase()}`,
-                                        { defaultValue: sp.resource },
-                                      )}
-                                      description={t("roles.allowActionOn", {
-                                        defaultValue: `Allow ${actionLabels[sp.action] ?? sp.action} on {{resource}}`,
-                                        resource: t(
-                                          `roles.resources.${sp.resource.toLowerCase()}`,
-                                          { defaultValue: sp.resource },
-                                        ),
-                                      })}
+                                      title={t(`roles.resources.${sp.resource.toLowerCase()}`, { defaultValue: sp.resource })}
+                                      description={meta?.description ?? sp.action}
+                                      icon={meta?.icon}
+                                      iconColor={meta?.iconColor}
                                       isChecked={isChecked}
                                       onToggle={togglePermission}
                                     />

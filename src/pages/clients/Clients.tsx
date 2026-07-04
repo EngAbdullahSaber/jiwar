@@ -302,7 +302,7 @@ export default function Clients() {
                 </DropdownMenuItem>
               </Link>
             </Can>
-            <Can I="CREATE" a="finance">
+            <Can I="CREATE" a="client-payment">
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 

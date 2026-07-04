@@ -267,10 +267,16 @@
     "togglePermissions": "تبديل الأذونات الدقيقة لكل وحدة",
     "searchModules": "البحث في الوحدات...",
     "componentModule": "وحدة المكون",
-    "read": "قراءة",
+    "read": "عرض",
     "createPerm": "إنشاء",
     "edit": "تعديل",
     "delete": "حذف",
+    "actionDesc": {
+      "read": "يمكن عرض وتصفح السجلات الموجودة",
+      "create": "يمكن إضافة سجلات جديدة إلى النظام",
+      "update": "يمكن تعديل وتحديث السجلات الموجودة",
+      "delete": "يمكن حذف السجلات نهائياً من النظام"
+    },
     "authorizedDeployment": "تم طلب نشر مصرح به",
     "cancelDeployment": "إلغاء النشر",
     "commitRole": "اعتماد الدور الجديد",

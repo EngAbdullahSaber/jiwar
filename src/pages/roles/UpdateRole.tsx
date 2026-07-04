@@ -19,6 +19,10 @@ import {
   Sparkles,
   Fingerprint,
   Info,
+  Eye,
+  Plus,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
@@ -221,7 +225,16 @@ export default function UpdateRole() {
     });
   }, []);
 
-  // Memoize actionLabels to prevent recreation
+  const actionMeta: Record<string, { label: string; description: string; icon: any; color: string; iconColor: string }> = useMemo(
+    () => ({
+      READ:   { label: t("roles.read"),       description: t("roles.actionDesc.read"),   icon: Eye,    color: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/20",   iconColor: "text-blue-500"   },
+      CREATE: { label: t("roles.createPerm"), description: t("roles.actionDesc.create"), icon: Plus,   color: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20", iconColor: "text-emerald-500" },
+      UPDATE: { label: t("roles.edit"),       description: t("roles.actionDesc.update"), icon: Pencil, color: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20",   iconColor: "text-amber-500"   },
+      DELETE: { label: t("roles.delete"),     description: t("roles.actionDesc.delete"), icon: Trash2, color: "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20",     iconColor: "text-rose-500"     },
+    }),
+    [t],
+  );
+
   const actionLabels: Record<string, string> = useMemo(
     () => ({
       READ: t("roles.read"),
@@ -544,6 +557,8 @@ export default function UpdateRole() {
                                       const isChecked = selectedKeys.has(
                                         `${module.actions[action]}|${action}`,
                                       );
+                                      const meta = actionMeta[action];
+                                      const ActionIcon = meta?.icon;
                                       return (
                                         <button
                                           key={action}
@@ -558,21 +573,19 @@ export default function UpdateRole() {
                                           <div className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${isChecked ? "bg-[#B39371] border-[#B39371]" : "border-gray-200 dark:border-gray-700"}`}>
                                             {isChecked && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
                                           </div>
-                                          <div>
-                                            <p className="text-sm font-bold text-gray-900 dark:text-white">
-                                              {actionLabels[action] ?? action}
-                                            </p>
-                                            <p className="text-[11px] text-gray-400 font-medium">
-                                              {t("roles.allowActionOn", {
-                                                defaultValue: `Allow ${actionLabels[action] ?? action} on {{resource}}`,
-                                                resource: t(
-                                                  `roles.resources.${module.resource.toLowerCase()}`,
-                                                  {
-                                                    defaultValue:
-                                                      module.resource,
-                                                  },
-                                                ),
-                                              })}
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-1.5 mb-0.5">
+                                              {ActionIcon && (
+                                                <span className={`inline-flex items-center justify-center w-4 h-4 rounded shrink-0 ${meta.iconColor}`}>
+                                                  <ActionIcon className="w-3 h-3" />
+                                                </span>
+                                              )}
+                                              <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                                {meta?.label ?? action}
+                                              </p>
+                                            </div>
+                                            <p className="text-[11px] text-gray-400 font-medium leading-relaxed">
+                                              {meta?.description ?? action}
                                             </p>
                                           </div>
                                         </button>
@@ -582,6 +595,8 @@ export default function UpdateRole() {
                                       const isChecked = selectedKeys.has(
                                         `${sp.id}|${sp.action}`,
                                       );
+                                      const meta = actionMeta[sp.action];
+                                      const ActionIcon = meta?.icon;
                                       return (
                                         <button
                                           key={`${sp.resource}-${sp.action}`}
@@ -596,21 +611,19 @@ export default function UpdateRole() {
                                           <div className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${isChecked ? "bg-[#B39371] border-[#B39371]" : "border-gray-200 dark:border-gray-700"}`}>
                                             {isChecked && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
                                           </div>
-                                          <div>
-                                            <p className="text-sm font-bold text-gray-900 dark:text-white">
-                                              {t(
-                                                `roles.resources.${sp.resource.toLowerCase()}`,
-                                                { defaultValue: sp.resource },
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-1.5 mb-0.5">
+                                              {ActionIcon && (
+                                                <span className={`inline-flex items-center justify-center w-4 h-4 rounded shrink-0 ${meta.iconColor}`}>
+                                                  <ActionIcon className="w-3 h-3" />
+                                                </span>
                                               )}
-                                            </p>
-                                            <p className="text-[11px] text-gray-400 font-medium">
-                                              {t("roles.allowActionOn", {
-                                                defaultValue: `Allow ${actionLabels[sp.action] ?? sp.action} on {{resource}}`,
-                                                resource: t(
-                                                  `roles.resources.${sp.resource.toLowerCase()}`,
-                                                  { defaultValue: sp.resource },
-                                                ),
-                                              })}
+                                              <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                                {t(`roles.resources.${sp.resource.toLowerCase()}`, { defaultValue: sp.resource })}
+                                              </p>
+                                            </div>
+                                            <p className="text-[11px] text-gray-400 font-medium leading-relaxed">
+                                              {meta?.description ?? sp.action}
                                             </p>
                                           </div>
                                         </button>
