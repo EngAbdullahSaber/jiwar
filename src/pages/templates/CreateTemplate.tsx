@@ -48,14 +48,14 @@ const createTemplateSchema = (t: (key: string) => string) =>
       .string({ required_error: t("common.fieldRequired") })
       .min(1, t("common.fieldRequired")),
     sku: z.string().min(1, t("common.fieldRequired")),
-    maidRoom: z.coerce.number().min(1, t("common.mustBeZeroOrMore")).optional(),
+    maidRoom: z.coerce.number().min(0, t("common.mustBeZeroOrMore")).optional(),
     clothsRoom: z.coerce
       .number()
-      .min(1, t("common.mustBeZeroOrMore"))
+      .min(0, t("common.mustBeZeroOrMore"))
       .optional(),
     driverRoom: z.coerce
       .number()
-      .min(1, t("common.mustBeZeroOrMore"))
+      .min(0, t("common.mustBeZeroOrMore"))
       .optional(),
     rooftop: z.boolean().default(false),
     size: z.coerce.number().min(1, t("common.mustBePositive")),
@@ -369,8 +369,9 @@ export default function CreateTemplate() {
                     <Input
                       type="number"
                       step="1"
+                      min={0}
                       {...register("maidRoom")}
-                      placeholder="1"
+                      placeholder="0"
                       className={cn(
                         "h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md px-4",
                         errors.maidRoom && "border-red-300 dark:border-red-700",
@@ -384,8 +385,9 @@ export default function CreateTemplate() {
                     <Input
                       type="number"
                       step="1"
+                      min={0}
                       {...register("clothsRoom")}
-                      placeholder="1"
+                      placeholder="0"
                       className={cn(
                         "h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md px-4",
                         errors.clothsRoom &&
@@ -400,8 +402,9 @@ export default function CreateTemplate() {
                     <Input
                       type="number"
                       step="1"
+                      min={0}
                       {...register("driverRoom")}
-                      placeholder="1"
+                      placeholder="0"
                       className={cn(
                         "h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md px-4",
                         errors.driverRoom &&

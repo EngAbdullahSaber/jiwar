@@ -78,9 +78,15 @@ export function UpdateUserDialog({
       onOpenChange(false);
     },
     onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message?.english || t("users.errorUpdate"),
-      );
+      const apiErrors: { field: string; message: string }[] = error.response?.data?.error;
+      if (Array.isArray(apiErrors) && apiErrors.length > 0) {
+        const fieldErrors: Record<string, string> = {};
+        apiErrors.forEach(({ field, message }) => { fieldErrors[field] = message; });
+        setErrors(prev => ({ ...prev, ...fieldErrors }));
+        scrollToFirstError();
+      }
+      const msg = error.response?.data?.message;
+      toast.error(typeof msg === "string" ? msg : (msg?.english || t("users.errorUpdate")));
     },
   });
 
