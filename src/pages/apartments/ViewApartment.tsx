@@ -45,8 +45,6 @@ interface Apartment {
   size: string;
   ownerStatus: string;
   status: string;
-  requestDate: string;
-  requestNumber: string;
   meterNumber: number;
   apartmentSakPdfUrl: string | null;
   apartmentSubDivisionPdfUrl: string | null;
@@ -321,14 +319,6 @@ export default function ViewApartment() {
       label: t("apartments.valuation"),
       value: `${formatPrice(apartment.basePrice)} ${t("common.sar")}`,
       accent: true,
-    },
-    {
-      label: t("apartments.requestId"),
-      value: apartment.requestNumber || t("common.pending"),
-    },
-    {
-      label: t("apartments.submission"),
-      value: formatDate(apartment.requestDate),
     },
     {
       label: t("apartments.meterId"),

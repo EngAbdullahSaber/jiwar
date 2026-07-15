@@ -104,8 +104,6 @@ export default function CreateApartment() {
     size: "",
     ownerStatus: "owned",
     status: "available",
-    requestDate: "",
-    requestNumber: "",
     projectId: "",
     meterNumber: "",
     templateId: "",
@@ -624,30 +622,6 @@ export default function CreateApartment() {
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                </FormField>
-
-                <FormField label={t("apartments.labels.requestDate")}>
-                  <DatePicker
-                    value={formData.requestDate}
-                    onChange={(date) =>
-                      setFormData({ ...formData, requestDate: date })
-                    }
-                    className="h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                  />
-                </FormField>
-
-                <FormField label={t("apartments.labels.requestNumber")}>
-                  <Input
-                    placeholder={t("apartments.placeholders.requestNumber")}
-                    value={formData.requestNumber}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        requestNumber: e.target.value,
-                      })
-                    }
-                    className="h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                  />
                 </FormField>
 
                 <div className="flex items-center gap-4 py-4 px-4 bg-gray-50 dark:bg-gray-800/50 rounded-md border border-gray-100 dark:border-gray-800 md:col-span-2">
