@@ -17,7 +17,8 @@ import {
   Building,
   ShieldAlert,
   PieChart,
-  GitBranch
+  GitBranch,
+  Truck
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ const menuItems: MenuItem[] = [
   { icon: ShieldAlert,     label: "roles",            path: "/roles",             resource: "role-permission"     },
   { icon: Users,           label: "users",            path: "/users",             resource: "user"                },
   { icon: Layers,          label: "materials",        path: "/materials",         resource: "material"            },
+  { icon: Truck,           label: "suppliers",        path: "/suppliers",         resource: "material"            },
   { icon: Globe,           label: "countries",        path: "/countries",         resource: "country"             },
   { icon: Building2,       label: "cities",           path: "/cities",            resource: "city"                },
   { icon: Building,        label: "banks",            path: "/banks",             resource: "bank"                },

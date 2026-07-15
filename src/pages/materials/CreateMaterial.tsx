@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TopHeader } from "../../components/TopHeader";
 import { Link, useLocation } from "wouter";
@@ -10,8 +10,6 @@ import {
   Building2,
   Hash,
   Tags,
-  Phone,
-  Mail,
   DollarSign,
   FileText,
 } from "lucide-react";
@@ -90,31 +88,24 @@ export default function CreateMaterial() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [supplierData, setSupplierData] = useState({
-    name: "",
-    phoneNumber: "",
-    optionalPhoneNumber: "",
-    email: "",
-  });
+  const suppliersMapRef = useRef<Record<string, any>>({});
+  const [selectedSupplierId, setSelectedSupplierId] = useState("");
 
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [supplierDocuments, setSupplierDocuments] = useState<string[]>([]);
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
+      const { endDate, ...restData } = data;
       const payload = {
-        ...data,
+        ...restData,
         quantity: data.quantity,
         price: Number(data.price),
         projectId: Number(data.projectId),
         files: attachments,
-        supplier: {
-          ...supplierData,
-          documents: supplierDocuments,
-        },
+        ...(selectedSupplierId ? { supplierId: Number(selectedSupplierId) } : {}),
         notes: [data.notes],
         startDate: data.startDate,
-        endDate: data.endDate,
+        ...(endDate ? { endDate } : {}),
       };
 
       const response = await api.post("/material", payload);
@@ -136,9 +127,6 @@ export default function CreateMaterial() {
     },
   });
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^[+\d][\d\s\-()]{6,19}$/;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
@@ -149,31 +137,13 @@ export default function CreateMaterial() {
     if (!formData.price || formData.price <= 0)
       newErrors.price = t("common.fieldRequired");
     if (!formData.startDate) newErrors.startDate = t("common.fieldRequired");
-    if (!formData.endDate) newErrors.endDate = t("common.fieldRequired");
     if (
       formData.startDate &&
       formData.endDate &&
-      new Date(formData.startDate) >= new Date(formData.endDate)
+      new Date(formData.startDate) > new Date(formData.endDate)
     )
       newErrors.endDate = t("materials.dateError");
     if (!formData.notes.trim()) newErrors.notes = t("common.fieldRequired");
-    if (!supplierData.name.trim())
-      newErrors.supplierName = t("common.fieldRequired");
-    if (!supplierData.email) {
-      newErrors.supplierEmail = t("common.fieldRequired");
-    } else if (!emailRegex.test(supplierData.email)) {
-      newErrors.supplierEmail = t("common.invalidEmail");
-    }
-    if (!supplierData.phoneNumber) {
-      newErrors.supplierPhone = t("common.fieldRequired");
-    } else if (!phoneRegex.test(supplierData.phoneNumber)) {
-      newErrors.supplierPhone = t("common.invalidPhone");
-    }
-    if (
-      supplierData.optionalPhoneNumber &&
-      !phoneRegex.test(supplierData.optionalPhoneNumber)
-    )
-      newErrors.supplierOptionalPhone = t("common.invalidPhone");
     if (attachments.length === 0)
       newErrors.attachments = t("common.fieldRequired");
     if (!formData.projectId) newErrors.projectId = t("common.fieldRequired");
@@ -320,7 +290,6 @@ export default function CreateMaterial() {
                 {/* End Date */}
                 <FormField
                   label={t("materials.endDate")}
-                  required
                   error={errors.endDate}
                 >
                   <DatePicker
@@ -333,7 +302,7 @@ export default function CreateMaterial() {
                         if (
                           date &&
                           formData.startDate &&
-                          new Date(formData.startDate) >= new Date(date)
+                          new Date(formData.startDate) > new Date(date)
                         )
                           next.endDate = t("materials.dateError");
                         return next;
@@ -415,131 +384,26 @@ export default function CreateMaterial() {
               delay={0.15}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Supplier Name */}
-                <FormField
-                  label={t("materials.supplierName")}
-                  required
-                  error={errors.supplierName}
-                >
-                  <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder={
-                        t("materials.supplierPlaceholder") ||
-                        "e.g. Al-Rajhi Materials"
-                      }
-                      value={supplierData.name}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          name: e.target.value,
-                        }));
-                        if (errors.supplierName)
-                          setErrors((prev) => {
-                            const { supplierName, ...rest } = prev;
-                            return rest;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Email */}
-                <FormField
-                  label={t("materials.supplierEmail")}
-                  required
-                  error={errors.supplierEmail}
-                >
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      type="email"
-                      placeholder="supplier@example.com"
-                      value={supplierData.email}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          email: e.target.value,
-                        }));
-                        if (errors.supplierEmail)
-                          setErrors((prev) => {
-                            const { supplierEmail, ...rest } = prev;
-                            return rest;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Phone Number */}
-                <FormField
-                  label={t("materials.supplierPhone")}
-                  required
-                  error={errors.supplierPhone}
-                >
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder="050XXXXXXXX"
-                      value={supplierData.phoneNumber}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          phoneNumber: e.target.value,
-                        }));
-                        if (errors.supplierPhone)
-                          setErrors((prev) => {
-                            const { supplierPhone, ...rest } = prev;
-                            return rest;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Optional Phone Number */}
-                <FormField
-                  label={t("materials.supplierOptionalPhone")}
-                  error={errors.supplierOptionalPhone}
-                >
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder="055XXXXXXXX"
-                      value={supplierData.optionalPhoneNumber}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          optionalPhoneNumber: e.target.value,
-                        }));
-                        if (errors.supplierOptionalPhone)
-                          setErrors((prev) => {
-                            const { supplierOptionalPhone, ...rest } = prev;
-                            return rest;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Supplier Documents */}
+                {/* Supplier Dropdown */}
                 <div className="md:col-span-2">
-                  <FormField label={t("materials.supplierDocuments")}>
-                    <FileUpload
-                      multiple
-                      label={t("materials.uploadSupplierDocs")}
-                      accept=".pdf"
-                      maxSizeMB={5}
-                      onUploadSuccess={(url) =>
-                        setSupplierDocuments((prev) => [...prev, url])
-                      }
-                      onUploadMultipleSuccess={(urls) =>
-                        setSupplierDocuments((prev) => [...prev, ...urls])
-                      }
+                  <FormField label={t("suppliers.savedSuppliers")}>
+                    <PaginatedSelect
+                      apiEndpoint="/supplier"
+                      queryKey="suppliers-select"
+                      value={selectedSupplierId}
+                      onChange={(val) => {
+                        setSelectedSupplierId(val);
+                      }}
+                      placeholder={t("suppliers.selectSupplier")}
+                      searchPlaceholder={t("suppliers.searchSuppliers")}
+                      mapResponseToOptions={(res: any) => {
+                        res.data.forEach((s: any) => { suppliersMapRef.current[s.id.toString()] = s; });
+                        return res.data.map((s: any) => ({
+                          value: s.id.toString(),
+                          label: s.name,
+                          description: s.email,
+                        }));
+                      }}
                     />
                   </FormField>
                 </div>

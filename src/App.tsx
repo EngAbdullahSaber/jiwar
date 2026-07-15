@@ -32,6 +32,10 @@ import Materials from "@/pages/materials/Materials";
 import CreateMaterial from "@/pages/materials/CreateMaterial";
 import UpdateMaterial from "@/pages/materials/UpdateMaterial";
 import ViewMaterial from "@/pages/materials/ViewMaterial";
+import Suppliers from "@/pages/suppliers/Suppliers";
+import CreateSupplier from "@/pages/suppliers/CreateSupplier";
+import UpdateSupplier from "@/pages/suppliers/UpdateSupplier";
+import ViewSupplier from "@/pages/suppliers/ViewSupplier";
 import CreateLegality from "@/pages/legality/CreateLegality";
 import UpdateLegality from "@/pages/legality/UpdateLegality";
 import UpdateStep from "@/pages/legality/UpdateStep";
@@ -469,6 +473,19 @@ function Router() {
           resource="project"
           action="UPDATE"
         />
+      </Route>
+
+      <Route path="/suppliers">
+        <ProtectedRoute component={Suppliers} resource="material" />
+      </Route>
+      <Route path="/suppliers/new">
+        <ProtectedRoute component={CreateSupplier} resource="material" action="CREATE" />
+      </Route>
+      <Route path="/suppliers/:id/edit">
+        <ProtectedRoute component={UpdateSupplier} resource="material" action="UPDATE" />
+      </Route>
+      <Route path="/suppliers/:id">
+        <ProtectedRoute component={ViewSupplier} resource="material" />
       </Route>
 
       <Route path="/materials">

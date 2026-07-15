@@ -147,6 +147,8 @@ export default function UpdateApartment() {
     enabled: !!apartmentId,
   });
 
+  const hasContracts = (apartmentResponse?.data?.contracts?.length ?? 0) > 0;
+
   useEffect(() => {
     if (apartmentResponse?.data) {
       const apartment = apartmentResponse.data;
@@ -730,7 +732,8 @@ export default function UpdateApartment() {
                     onCheckedChange={(val) =>
                       setFormData({ ...formData, isAvailable: val })
                     }
-                    className="data-[state=checked]:bg-[#B39371]"
+                    disabled={hasContracts}
+                    className="data-[state=checked]:bg-[#B39371] disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>

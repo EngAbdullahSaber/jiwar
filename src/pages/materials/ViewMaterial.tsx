@@ -25,7 +25,6 @@ import {
   Tag,
   Phone,
   Mail,
-  Scale,
   DollarSign,
   FileText,
   XCircle,
@@ -42,18 +41,8 @@ import { useTranslation } from 'react-i18next';
 interface MaterialDetail {
   id: number;
   name: string;
-  supplier: {
-    name: string;
-    phoneNumber?: string;
-    optionalPhoneNumber?: string;
-    email?: string;
-    quantityText?: string;
-    price?: number;
-    editPrice?: number;
-    editPriceDate?: string;
-    documents?: string[];
-  };
-  quantity: number;
+  price: number;
+  quantity: string;
   requestStatus: string;
   approvalStatus: string;
   startDate?: string;
@@ -62,6 +51,14 @@ interface MaterialDetail {
   files: string[];
   createdAt: string;
   updatedAt: string | null;
+  supplier: {
+    id: number;
+    name: string;
+    phoneNumber?: string;
+    optionalPhoneNumber?: string;
+    email?: string;
+    documents?: string[];
+  } | null;
   project: {
     id: number;
     name: { arabic: string; english: string };
@@ -322,7 +319,7 @@ export default function ViewMaterial() {
             {[
               {
                 label: t('materials.quantity'),
-                value: material.quantity.toLocaleString(),
+                value: material.quantity,
                 icon: Hash,
                 color: 'text-blue-600 dark:text-blue-400',
                 bg: 'bg-blue-50 dark:bg-blue-500/10',
@@ -377,7 +374,12 @@ export default function ViewMaterial() {
               {/* Material Details */}
               <SectionCard icon={Package} title={t('materials.details')} delay={0.1}>
                 <DetailRow icon={Layers} label={t('materials.name')} value={material.name} />
-                <DetailRow icon={Hash} label={t('materials.quantity')} value={material.quantity.toLocaleString()} />
+                <DetailRow icon={Hash} label={t('materials.quantity')} value={material.quantity} />
+                <DetailRow
+                  icon={DollarSign}
+                  label={t('materials.price')}
+                  value={material.price ? `${material.price.toLocaleString()} ${t('common.sar')}` : '—'}
+                />
                 {material.startDate && (
                   <DetailRow icon={Calendar} label={t('materials.startDate')} value={formatDate(material.startDate)} />
                 )}
@@ -406,26 +408,8 @@ export default function ViewMaterial() {
                     <DetailRow icon={Building2} label={t('materials.supplierName')} value={material.supplier.name} />
                     <DetailRow icon={Mail} label={t('materials.supplierEmail')} value={material.supplier.email || '—'} />
                     <DetailRow icon={Phone} label={t('materials.supplierPhone')} value={material.supplier.phoneNumber || '—'} />
-                    <DetailRow icon={Phone} label={t('materials.supplierOptionalPhone')} value={material.supplier.optionalPhoneNumber || '—'} />
-                    <DetailRow icon={Scale} label={t('materials.quantityText')} value={material.supplier.quantityText || '—'} />
-                    <DetailRow 
-                      icon={DollarSign} 
-                      label={t('materials.price')} 
-                      value={material.supplier.price ? `${material.supplier.price.toLocaleString()} ${t('common.sar')}` : '—'} 
-                    />
-                    {material.supplier.editPrice && (
-                      <>
-                        <DetailRow 
-                          icon={DollarSign} 
-                          label={t('materials.editPrice')} 
-                          value={`${material.supplier.editPrice.toLocaleString()} ${t('common.sar')}`} 
-                        />
-                        <DetailRow 
-                          icon={Calendar} 
-                          label={t('materials.editPriceDate')} 
-                          value={formatDate(material.supplier.editPriceDate)} 
-                        />
-                      </>
+                    {material.supplier.optionalPhoneNumber && (
+                      <DetailRow icon={Phone} label={t('materials.supplierOptionalPhone')} value={material.supplier.optionalPhoneNumber} />
                     )}
                   </div>
 

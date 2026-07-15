@@ -11,8 +11,6 @@ import {
   Building2,
   Hash,
   Tags,
-  Phone,
-  Mail,
   DollarSign,
   FileText,
 } from "lucide-react";
@@ -95,15 +93,11 @@ export default function UpdateMaterial() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [projectLabel, setProjectLabel] = useState("");
 
-  const [supplierData, setSupplierData] = useState({
-    name: "",
-    phoneNumber: "",
-    optionalPhoneNumber: "",
-    email: "",
-  });
+  const suppliersMapRef = useRef<Record<string, any>>({});
+  const [selectedSupplierId, setSelectedSupplierId] = useState("");
+  const [supplierInitialLabel, setSupplierInitialLabel] = useState("");
 
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [supplierDocuments, setSupplierDocuments] = useState<string[]>([]);
 
   const { data: materialData, isLoading: isLoadingMaterial } = useQuery({
     queryKey: ["material", materialId],
@@ -140,15 +134,9 @@ export default function UpdateMaterial() {
       }
 
       if (m.supplier) {
-        setSupplierData({
-          name: m.supplier.name || "",
-          phoneNumber: m.supplier.phoneNumber || "",
-          optionalPhoneNumber: m.supplier.optionalPhoneNumber || "",
-          email: m.supplier.email || "",
-        });
-        if (Array.isArray(m.supplier.documents)) {
-          setSupplierDocuments(m.supplier.documents);
-        }
+        setSelectedSupplierId(m.supplier.id?.toString() || "");
+        setSupplierInitialLabel(m.supplier.name || "");
+        suppliersMapRef.current[m.supplier.id?.toString()] = m.supplier;
       }
 
       if (Array.isArray(m.files) && m.files.length > 0) {
@@ -161,20 +149,17 @@ export default function UpdateMaterial() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      // Create payload dynamically handling required transformations
+      const { endDate, ...restData } = data;
       const payload: any = {
-        ...data,
+        ...restData,
         quantity: data.quantity,
         price: Number(data.price),
         projectId: Number(data.projectId),
         files: attachments,
-        supplier: {
-          ...supplierData,
-          documents: supplierDocuments,
-        },
+        ...(selectedSupplierId ? { supplierId: Number(selectedSupplierId) } : {}),
         notes: data.notes ? [data.notes] : [],
         startDate: data.startDate,
-        endDate: data.endDate,
+        ...(endDate ? { endDate } : {}),
       };
 
       const response = await api.patch(`/material/${materialId}`, payload);
@@ -197,9 +182,6 @@ export default function UpdateMaterial() {
     },
   });
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^[+\d][\d\s\-()]{6,19}$/;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
@@ -210,24 +192,12 @@ export default function UpdateMaterial() {
     if (!formData.price || formData.price <= 0)
       newErrors.price = t("common.fieldRequired");
     if (!formData.startDate) newErrors.startDate = t("common.fieldRequired");
-    if (!formData.endDate) newErrors.endDate = t("common.fieldRequired");
     if (
       formData.startDate &&
       formData.endDate &&
-      new Date(formData.startDate) >= new Date(formData.endDate)
+      new Date(formData.startDate) > new Date(formData.endDate)
     )
       newErrors.endDate = t("materials.dateError");
-    if (!supplierData.name.trim())
-      newErrors.supplierName = t("common.fieldRequired");
-    if (supplierData.email && !emailRegex.test(supplierData.email))
-      newErrors.supplierEmail = t("common.invalidEmail");
-    if (supplierData.phoneNumber && !phoneRegex.test(supplierData.phoneNumber))
-      newErrors.supplierPhone = t("common.invalidPhone");
-    if (
-      supplierData.optionalPhoneNumber &&
-      !phoneRegex.test(supplierData.optionalPhoneNumber)
-    )
-      newErrors.supplierOptionalPhone = t("common.invalidPhone");
     if (!formData.projectId) newErrors.projectId = t("common.fieldRequired");
 
     setErrors(newErrors);
@@ -384,7 +354,6 @@ export default function UpdateMaterial() {
                 {/* End Date */}
                 <FormField
                   label={t("materials.endDate")}
-                  required
                   error={errors.endDate}
                 >
                   <DatePicker
@@ -397,7 +366,7 @@ export default function UpdateMaterial() {
                         if (
                           date &&
                           formData.startDate &&
-                          new Date(formData.startDate) >= new Date(date)
+                          new Date(formData.startDate) > new Date(date)
                         )
                           next.endDate = t("materials.dateError");
                         return next;
@@ -470,159 +439,27 @@ export default function UpdateMaterial() {
               delay={0.15}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Supplier Name */}
-                <FormField
-                  label={t("materials.supplierName")}
-                  required
-                  error={errors.supplierName}
-                >
-                  <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder={
-                        t("materials.supplierPlaceholder") ||
-                        "e.g. Al-Rajhi Materials"
-                      }
-                      value={supplierData.name}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          name: e.target.value,
-                        }));
-                        if (errors.supplierName)
-                          setErrors((p) => {
-                            const { supplierName, ...r } = p;
-                            return r;
-                          });
+                {/* Supplier Dropdown */}
+                <div className="md:col-span-2">
+                  <FormField label={t("suppliers.savedSuppliers")}>
+                    <PaginatedSelect
+                      apiEndpoint="/supplier"
+                      queryKey="suppliers-select"
+                      value={selectedSupplierId}
+                      onChange={(val) => {
+                        setSelectedSupplierId(val);
                       }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Email */}
-                <FormField
-                  label={t("materials.supplierEmail")}
-                  error={errors.supplierEmail}
-                >
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      type="email"
-                      placeholder="supplier@example.com"
-                      value={supplierData.email}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          email: e.target.value,
+                      initialLabel={supplierInitialLabel}
+                      placeholder={t("suppliers.selectSupplier")}
+                      searchPlaceholder={t("suppliers.searchSuppliers")}
+                      mapResponseToOptions={(res: any) => {
+                        res.data.forEach((s: any) => { suppliersMapRef.current[s.id.toString()] = s; });
+                        return res.data.map((s: any) => ({
+                          value: s.id.toString(),
+                          label: s.name,
+                          description: s.email,
                         }));
-                        if (errors.supplierEmail)
-                          setErrors((p) => {
-                            const { supplierEmail, ...r } = p;
-                            return r;
-                          });
                       }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Phone Number */}
-                <FormField
-                  label={t("materials.supplierPhone")}
-                  error={errors.supplierPhone}
-                >
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder="050XXXXXXXX"
-                      value={supplierData.phoneNumber}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          phoneNumber: e.target.value,
-                        }));
-                        if (errors.supplierPhone)
-                          setErrors((p) => {
-                            const { supplierPhone, ...r } = p;
-                            return r;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Optional Phone Number */}
-                <FormField
-                  label={t("materials.supplierOptionalPhone")}
-                  error={errors.supplierOptionalPhone}
-                >
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 rtl:left-auto rtl:right-3" />
-                    <Input
-                      placeholder="055XXXXXXXX"
-                      value={supplierData.optionalPhoneNumber}
-                      onChange={(e) => {
-                        setSupplierData((prev) => ({
-                          ...prev,
-                          optionalPhoneNumber: e.target.value,
-                        }));
-                        if (errors.supplierOptionalPhone)
-                          setErrors((p) => {
-                            const { supplierOptionalPhone, ...r } = p;
-                            return r;
-                          });
-                      }}
-                      className="pl-10 rtl:pl-3 rtl:pr-10 h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
-                    />
-                  </div>
-                </FormField>
-
-                {/* Supplier Documents */}
-                <div className="md:col-span-2 space-y-4">
-                  <FormField label={t("materials.supplierDocuments")}>
-                    {/* Existing document previews */}
-                    {supplierDocuments.length > 0 && (
-                      <div className="mb-4 flex flex-wrap gap-2">
-                        {supplierDocuments.map((url, i) => {
-                          const fileName =
-                            url.split("/").pop() || `doc-${i + 1}`;
-                          return (
-                            <div
-                              key={i}
-                              className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300"
-                            >
-                              <span className="truncate max-w-[160px]">
-                                {fileName}
-                              </span>
-                              <button
-                                type="button"
-                                className="text-red-500 hover:text-red-700 transition-colors"
-                                onClick={() =>
-                                  setSupplierDocuments((prev) =>
-                                    prev.filter((_, idx) => idx !== i),
-                                  )
-                                }
-                              >
-                                ×
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <FileUpload
-                      multiple
-                      label={t("materials.addMoreDocs")}
-                      accept=".pdf"
-                      maxSizeMB={5}
-                      onUploadSuccess={(url) =>
-                        setSupplierDocuments((prev) => [...prev, url])
-                      }
-                      onUploadMultipleSuccess={(urls) =>
-                        setSupplierDocuments((prev) => [...prev, ...urls])
-                      }
                     />
                   </FormField>
                 </div>

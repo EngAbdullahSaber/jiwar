@@ -138,6 +138,14 @@ export default function CreateApartment() {
     mutationFn: async (data: typeof formData) => {
       const payload = {
         ...data,
+        mainName: {
+          arabic: data.mainName.arabic || data.mainName.english,
+          english: data.mainName.english,
+        },
+        secondaryName: {
+          arabic: data.secondaryName.arabic || data.mainName.arabic || data.mainName.english,
+          english: data.secondaryName.english || data.mainName.english,
+        },
         floorNumber: Number(data.floorNumber),
         projectId: Number(data.projectId),
         templateId: Number(data.templateId),
@@ -170,8 +178,6 @@ export default function CreateApartment() {
     const newErrors: Record<string, string> = {};
     if (!formData.mainName.english)
       newErrors.mainNameEn = t("common.fieldRequired");
-    if (!formData.mainName.arabic)
-      newErrors.mainNameAr = t("common.fieldRequired");
     if (!formData.projectId) newErrors.projectId = t("common.fieldRequired");
     if (!formData.templateId) newErrors.templateId = t("common.fieldRequired");
     setErrors(newErrors);
@@ -256,7 +262,6 @@ export default function CreateApartment() {
                 </FormField>
                 <FormField
                   label={t("apartments.labels.majorNameAr")}
-                  required
                   error={errors.mainNameAr}
                 >
                   <Input
