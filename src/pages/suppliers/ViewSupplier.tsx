@@ -219,7 +219,7 @@ export default function ViewSupplier() {
                   return (
                     <a
                       key={idx}
-                      href={buildImageUrl(doc)}
+                      href={buildImageUrl(doc) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 p-3 rounded-md bg-gray-50 dark:bg-gray-800 hover:bg-[#F5F1ED] dark:hover:bg-gray-700 transition-colors group"
