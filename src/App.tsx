@@ -372,7 +372,7 @@ function Router() {
         <ProtectedRoute
           component={ApproveContracts}
           resource="contract-approval"
-          action="UPDATE"
+          action="READ"
         />
       </Route>
       <Route path="/contract-templates">
