@@ -33,7 +33,6 @@ import api from "@/lib/api";
 import toast from "react-hot-toast";
 import { cn, scrollToFirstError } from "@/lib/utils";
 import { motion } from "framer-motion";
-import DatePicker from "../../components/shared/DatePicker";
 import { FormField } from "../../components/shared/FormField";
 
 // Form Section Component
@@ -141,7 +140,10 @@ export default function CreateApartment() {
           english: data.mainName.english,
         },
         secondaryName: {
-          arabic: data.secondaryName.arabic || data.mainName.arabic || data.mainName.english,
+          arabic:
+            data.secondaryName.arabic ||
+            data.mainName.arabic ||
+            data.mainName.english,
           english: data.secondaryName.english || data.mainName.english,
         },
         floorNumber: Number(data.floorNumber),

@@ -267,6 +267,7 @@ export default function CreateContract() {
     "paidAmount",
     "commissionBase",
     "commissionValue",
+    "totalContractValue",
   ]);
 
   // ── Submit ─────────────────────────────────────────────────────────────────
@@ -330,8 +331,20 @@ export default function CreateContract() {
       newErrors.contractType = t("common.fieldRequired");
     }
 
+    if (contractType === "land") {
+      const tcv = fieldValues.totalContractValue;
+      if (tcv === undefined || tcv === "" || tcv === null) {
+        newErrors.totalContractValue = t("common.fieldRequired");
+      }
+    }
+
     fields.forEach((f) => {
-      if (f.name === "type" || f.name === "apartmentId") return;
+      if (
+        f.name === "type" ||
+        f.name === "apartmentId" ||
+        f.name === "totalContractValue"
+      )
+        return;
       const val = fieldValues[f.name];
       if (f.required && (val === undefined || val === "" || val === null)) {
         newErrors[f.name] = t("common.fieldRequired");
@@ -436,10 +449,19 @@ export default function CreateContract() {
                   <select
                     value={contractType}
                     onChange={(e) => {
-                      setContractType(e.target.value);
+                      const newType = e.target.value;
+                      setContractType(newType);
+                      if (newType !== "land") {
+                        setFieldValues((prev) => {
+                          const c = { ...prev };
+                          delete c.totalContractValue;
+                          return c;
+                        });
+                      }
                       setErrors((prev) => {
                         const c = { ...prev };
                         delete c.contractType;
+                        delete c.totalContractValue;
                         return c;
                       });
                     }}
@@ -457,6 +479,24 @@ export default function CreateContract() {
                     ))}
                   </select>
                 </FormField>
+
+                {contractType === "land" && (
+                  <FormField
+                    label={getLabel("totalContractValue", lang)}
+                    required
+                    error={errors.totalContractValue}
+                  >
+                    <Input
+                      type="number"
+                      placeholder={getLabel("totalContractValue", lang)}
+                      value={fieldValues.totalContractValue ?? ""}
+                      onChange={(e) =>
+                        setFieldValue("totalContractValue", e.target.value)
+                      }
+                      className="h-12 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-md"
+                    />
+                  </FormField>
+                )}
 
                 <FormField
                   label={t("contracts.labels.apartment")}
@@ -497,6 +537,7 @@ export default function CreateContract() {
                           ? "البحث في الوحدات..."
                           : "Search apartments..."
                       }
+                      extraParams={{ isAvailable: true, hasNoContract: true }}
                       mapResponseToOptions={(pageData) =>
                         (pageData.data || []).map((apt: any) => ({
                           value: apt.id,
@@ -555,7 +596,9 @@ export default function CreateContract() {
                         {fields
                           .filter(
                             (f) =>
-                              f.name !== "type" && f.name !== "apartmentId",
+                              f.name !== "type" &&
+                              f.name !== "apartmentId" &&
+                              f.name !== "totalContractValue",
                           )
                           .map((field) => (
                             <DynamicField
