@@ -105,7 +105,6 @@ export default function ViewApartment() {
   const [, params] = useRoute("/apartments/:id");
   const [, setLocation] = useLocation();
   const id = params?.id;
-  const { canCreate } = usePermissions();
 
   const { data: response, isLoading } = useQuery<ApartmentResponse>({
     queryKey: ["apartment", id],
