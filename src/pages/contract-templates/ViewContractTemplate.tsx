@@ -14,6 +14,8 @@ import {
   ExternalLink,
   Trash2,
   Pencil,
+  List,
+  Star,
 } from "lucide-react";
 
 import { Shell } from "../../components/shared/Shell";
@@ -24,6 +26,12 @@ import { format } from "date-fns";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
+interface TemplateField {
+  name: string;
+  kind: string;
+  required: boolean;
+}
+
 interface ContractTemplate {
   id: number;
   name: { arabic: string; english: string };
@@ -33,6 +41,7 @@ interface ContractTemplate {
   updatedAt: string | null;
   createdBy: { id: number; email: string } | null;
   updatedBy: { id: number; email: string } | null;
+  fields: TemplateField[];
 }
 
 interface ContractTemplateResponse {
@@ -289,8 +298,8 @@ export default function ViewContractTemplate() {
             </motion.div>
           </div>
 
-          {/* PDF Preview */}
-          {template.url && (
+          {/* Template Fields */}
+          {template.fields && template.fields.length > 0 && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -300,28 +309,58 @@ export default function ViewContractTemplate() {
               <div className="p-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-md bg-gradient-to-br from-[#4A1B1B] to-[#6B2727] flex items-center justify-center">
-                    <FileText className="w-4 h-4 text-[#B39371]" />
+                    <List className="w-4 h-4 text-[#B39371]" />
                   </div>
-                  <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                    {t("contractTemplates.sections.pdfPreview")}
-                  </h2>
+                  <div>
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                      {t("contractTemplates.sections.templateFields")}
+                    </h2>
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                      {template.fields.length} {t("contractTemplates.labels.fieldsCount")}
+                    </p>
+                  </div>
                 </div>
-                <a
-                  href={pdfFullUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 text-xs font-medium text-[#B39371] hover:text-[#4A1B1B] dark:hover:text-[#C9A47A] transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  {t("common.viewFile")}
-                </a>
+                {template.url && (
+                  <a
+                    href={pdfFullUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 text-xs font-medium text-[#B39371] hover:text-[#4A1B1B] dark:hover:text-[#C9A47A] transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    {t("common.viewFile")}
+                  </a>
+                )}
               </div>
               <div className="p-5">
-                <iframe
-                  src={pdfFullUrl}
-                  className="w-full h-[600px] rounded-md border border-gray-200 dark:border-gray-700"
-                  title={templateName}
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {template.fields.map((field) => (
+                    <div
+                      key={field.name}
+                      className="flex items-start gap-3 p-3 rounded-md border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50"
+                    >
+                      <div className="w-7 h-7 rounded bg-gradient-to-br from-[#4A1B1B]/10 to-[#6B2727]/10 dark:from-[#4A1B1B]/30 dark:to-[#6B2727]/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <FileText className="w-3.5 h-3.5 text-[#B39371]" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-mono font-medium text-gray-900 dark:text-white truncate">
+                          {field.name}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F5F1ED] dark:bg-gray-700 text-[#4A1B1B] dark:text-[#B39371]">
+                            {field.kind}
+                          </span>
+                          {field.required && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                              <Star className="w-2.5 h-2.5" />
+                              {t("common.required")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </motion.div>
           )}

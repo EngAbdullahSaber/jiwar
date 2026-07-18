@@ -2,7 +2,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TopHeader } from "../../components/TopHeader";
 import { useSearch } from "wouter";
-import { FileText, ArrowLeft, Sparkles, LayoutList, Building2 } from "lucide-react";
+import {
+  FileText,
+  ArrowLeft,
+  Sparkles,
+  LayoutList,
+  Building2,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { PaginatedSelect } from "../../components/shared/PaginatedSelect";
 import { FormActions } from "../../components/shared/FormActions";
@@ -206,7 +212,6 @@ function DynamicField({
 // ── Page component ─────────────────────────────────────────────────────────────
 
 export default function CreateContract() {
-
   const { t, i18n } = useTranslation();
   const search = useSearch();
 
@@ -215,7 +220,9 @@ export default function CreateContract() {
   const prefilledApartmentName = searchParams.get("apartmentName") || "";
 
   const [contractTemplateId, setContractTemplateId] = useState("");
-  const [contractType, setContractType] = useState(prefilledApartmentId ? "apartment" : "");
+  const [contractType, setContractType] = useState(
+    prefilledApartmentId ? "apartment" : "",
+  );
   const [apartmentId, setApartmentId] = useState(prefilledApartmentId);
   const [fieldValues, setFieldValues] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -258,7 +265,6 @@ export default function CreateContract() {
     "apartmentId",
     "contractDate",
     "paidAmount",
-    "totalContractValue",
     "commissionBase",
     "commissionValue",
   ]);
@@ -278,8 +284,10 @@ export default function CreateContract() {
         const raw = fieldValues[f.name];
         const value =
           f.kind === "number" || f.kind === "client_picker"
-            ? raw !== undefined && raw !== "" ? Number(raw) : undefined
-            : raw ?? "";
+            ? raw !== undefined && raw !== ""
+              ? Number(raw)
+              : undefined
+            : (raw ?? "");
 
         if (TOP_LEVEL_FIELDS.has(f.name)) {
           payload[f.name] = value;
@@ -403,7 +411,9 @@ export default function CreateContract() {
                     value={contractTemplateId}
                     onChange={handleTemplateChange}
                     placeholder={t("contracts.placeholders.selectTemplate")}
-                    searchPlaceholder={t("contractTemplates.placeholders.search")}
+                    searchPlaceholder={t(
+                      "contractTemplates.placeholders.search",
+                    )}
                     mapResponseToOptions={(pageData) =>
                       (pageData.data || []).map((tpl: any) => ({
                         value: tpl.id,
@@ -427,12 +437,18 @@ export default function CreateContract() {
                     value={contractType}
                     onChange={(e) => {
                       setContractType(e.target.value);
-                      setErrors((prev) => { const c = { ...prev }; delete c.contractType; return c; });
+                      setErrors((prev) => {
+                        const c = { ...prev };
+                        delete c.contractType;
+                        return c;
+                      });
                     }}
                     className="w-full h-12 px-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4A1B1B]"
                   >
                     <option value="" disabled>
-                      {lang === "ar" ? "اختر نوع العقد" : "Select contract type"}
+                      {lang === "ar"
+                        ? "اختر نوع العقد"
+                        : "Select contract type"}
                     </option>
                     {CONTRACT_TYPE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -446,11 +462,13 @@ export default function CreateContract() {
                   label={t("contracts.labels.apartment")}
                   error={errors.apartmentId}
                 >
-                  {prefilledApartmentId && apartmentId === prefilledApartmentId ? (
+                  {prefilledApartmentId &&
+                  apartmentId === prefilledApartmentId ? (
                     <div className="h-12 flex items-center gap-3 px-3 bg-[#F5F1ED] dark:bg-gray-800 border border-[#E8DDD3] dark:border-gray-700 rounded-md">
                       <Building2 className="w-4 h-4 text-[#B39371] shrink-0" />
                       <span className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                        {prefilledApartmentName || `Apartment #${prefilledApartmentId}`}
+                        {prefilledApartmentName ||
+                          `Apartment #${prefilledApartmentId}`}
                       </span>
                       <button
                         type="button"
@@ -467,17 +485,27 @@ export default function CreateContract() {
                       value={apartmentId}
                       onChange={(val) => {
                         setApartmentId(val);
-                        setErrors((prev) => { const c = { ...prev }; delete c.apartmentId; return c; });
+                        setErrors((prev) => {
+                          const c = { ...prev };
+                          delete c.apartmentId;
+                          return c;
+                        });
                       }}
                       placeholder={t("contracts.placeholders.selectApartment")}
-                      searchPlaceholder={lang === "ar" ? "البحث في الوحدات..." : "Search apartments..."}
+                      searchPlaceholder={
+                        lang === "ar"
+                          ? "البحث في الوحدات..."
+                          : "Search apartments..."
+                      }
                       mapResponseToOptions={(pageData) =>
                         (pageData.data || []).map((apt: any) => ({
                           value: apt.id,
                           label:
                             lang === "ar"
                               ? apt.mainName?.arabic || apt.mainName?.english
-                              : apt.mainName?.english || apt.mainName?.arabic || `Apartment #${apt.id}`,
+                              : apt.mainName?.english ||
+                                apt.mainName?.arabic ||
+                                `Apartment #${apt.id}`,
                         }))
                       }
                     />
@@ -524,16 +552,21 @@ export default function CreateContract() {
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {fields.filter((f) => f.name !== "type" && f.name !== "apartmentId").map((field) => (
-                          <DynamicField
-                            key={field.name}
-                            field={field}
-                            value={fieldValues[field.name]}
-                            onChange={(val) => setFieldValue(field.name, val)}
-                            error={errors[field.name]}
-                            lang={lang}
-                          />
-                        ))}
+                        {fields
+                          .filter(
+                            (f) =>
+                              f.name !== "type" && f.name !== "apartmentId",
+                          )
+                          .map((field) => (
+                            <DynamicField
+                              key={field.name}
+                              field={field}
+                              value={fieldValues[field.name]}
+                              onChange={(val) => setFieldValue(field.name, val)}
+                              error={errors[field.name]}
+                              lang={lang}
+                            />
+                          ))}
                       </div>
                     )}
                   </FormSection>

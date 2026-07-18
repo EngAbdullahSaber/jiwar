@@ -44,6 +44,7 @@
     "available": "متاح",
     "notAvailable": "غير متاح",
     "viewFile": "عرض الملف",
+    "required": "مطلوب",
     "updated_at": "آخر تحديث",
     "details": "التفاصيل",
     "sar": "ر.س",
@@ -334,7 +335,8 @@
       "finance-dashboard": "لوحة البيانات المالية",
       "project-media": "وسائط المشروع",
       "apartment-media": "وسائط الشقة",
-      "contract-template": "قوالب العقود"
+      "contract-template": "قوالب العقود",
+      "supplier": "الموردون"
     },
     "moduleAccess": "صلاحيات الوحدة",
     "resourceDescriptions": {
@@ -364,7 +366,8 @@
       "finance-dashboard": "عرض الإحصائيات والمؤشرات المالية",
       "project-media": "إدارة صور ووسائط المشروع",
       "apartment-media": "إدارة صور ووسائط الشقة",
-      "contract-template": "إدارة قوالب العقود PDF والحقول الديناميكية"
+      "contract-template": "إدارة قوالب العقود PDF والحقول الديناميكية",
+      "supplier": "إدارة ومتابعة الموردين للمشتريات"
     },
     "modules": {
       "dashboard": "لوحة القيادة",
@@ -1533,7 +1536,7 @@
     "create": "إنشاء قالب",
     "new": "قالب عقد جديد",
     "notFound": "قالب العقد غير موجود",
-    "downloadPdf": "تحميل PDF",
+    "downloadPdf": "تحميل الملف",
     "labels": {
       "name": "اسم القالب",
       "nameEn": "الاسم (إنجليزي)",
@@ -1542,7 +1545,8 @@
       "createdBy": "أنشئ بواسطة",
       "updatedBy": "حُدِّث بواسطة",
       "createdAt": "تاريخ الإنشاء",
-      "updatedAt": "تاريخ التحديث"
+      "updatedAt": "تاريخ التحديث",
+      "fieldsCount": "حقل"
     },
     "placeholders": {
       "search": "البحث في القوالب...",
@@ -1557,7 +1561,8 @@
       "documentDesc": "ارفع ملف قالب العقد بصيغة PDF",
       "details": "تفاصيل القالب",
       "audit": "معلومات التدقيق",
-      "pdfPreview": "معاينة PDF"
+      "pdfPreview": "معاينة PDF",
+      "templateFields": "حقول القالب"
     },
     "stats": {
       "total": "إجمالي القوالب",

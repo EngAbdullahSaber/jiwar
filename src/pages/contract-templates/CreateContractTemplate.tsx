@@ -284,14 +284,14 @@ export default function CreateContractTemplate() {
                         {t("contractTemplates.placeholders.uploadPdf")}
                       </p>
                       <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                        PDF — max 20 MB
+                        DOC / DOCX — max 20 MB
                       </p>
                     </div>
                     <input
                       id="pdf-upload"
                       ref={fileInputRef}
                       type="file"
-                      accept=".pdf"
+                      accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       className="hidden"
                       onChange={handleFileChange}
                     />

@@ -44,6 +44,7 @@
     "available": "Available",
     "notAvailable": "Not Available",
     "viewFile": "View File",
+    "required": "Required",
     "updated_at": "Last Updated",
     "details": "Details",
     "sar": "SAR",
@@ -334,7 +335,8 @@
       "finance-dashboard": "Finance Dashboard",
       "project-media": "Project Media",
       "apartment-media": "Apartment Media",
-      "contract-template": "Contract Templates"
+      "contract-template": "Contract Templates",
+      "supplier": "Suppliers"
     },
     "moduleAccess": "Module access",
     "resourceDescriptions": {
@@ -364,7 +366,8 @@
       "finance-dashboard": "View financial statistics and metrics",
       "project-media": "Manage project images and media files",
       "apartment-media": "Manage apartment images and media files",
-      "contract-template": "Manage PDF contract templates and dynamic fields"
+      "contract-template": "Manage PDF contract templates and dynamic fields",
+      "supplier": "Manage and track suppliers for procurement"
     },
     "modules": {
       "dashboard": "Dashboard",
@@ -1536,7 +1539,7 @@
     "create": "Create Template",
     "new": "New Contract Template",
     "notFound": "Contract template not found",
-    "downloadPdf": "Download PDF",
+    "downloadPdf": "Download File",
     "labels": {
       "name": "Template Name",
       "nameEn": "Name (English)",
@@ -1545,7 +1548,8 @@
       "createdBy": "Created By",
       "updatedBy": "Updated By",
       "createdAt": "Created At",
-      "updatedAt": "Updated At"
+      "updatedAt": "Updated At",
+      "fieldsCount": "fields"
     },
     "placeholders": {
       "search": "Search templates...",
@@ -1560,7 +1564,8 @@
       "documentDesc": "Upload the contract template PDF file",
       "details": "Template Details",
       "audit": "Audit Information",
-      "pdfPreview": "PDF Preview"
+      "pdfPreview": "PDF Preview",
+      "templateFields": "Template Fields"
     },
     "stats": {
       "total": "Total Templates",

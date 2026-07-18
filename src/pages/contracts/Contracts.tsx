@@ -46,7 +46,7 @@ interface Contract {
   referenceType: string;
   paymentReferenceNumber: string;
   maintenanceFee: number;
-  pdfUrl: string;
+  url: string;
   createdAt: string;
   updatedAt: string | null;
   client: {
@@ -281,10 +281,10 @@ export default function Contracts() {
       headerClassName: "text-center",
       cell: (c) => (
         <div className="flex items-center justify-center gap-2">
-          {c.pdfUrl && (
+          {c.url && (
             <Can I="READ" a="contract">
               <a
-                href={buildImageUrl(c.pdfUrl) ?? ""}
+                href={buildImageUrl(c.url) ?? ""}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 hover:bg-[#F5F1ED] dark:hover:bg-gray-800 rounded-md text-gray-400 hover:text-[#4A1B1B] dark:hover:text-[#B39371] transition-colors"

@@ -180,7 +180,7 @@ export default function ViewApartment() {
 
   /* ─── derived data ─── */
   const isSold = (apartment.contracts?.length ?? 0) > 0;
-  const effectiveStatus = isSold ? "sold" : apartment.status;
+  const effectiveStatus = isSold ? "sold" : apartment.isAvailable ? "available" : "reserved";
   const currentStatus = statusConfig[effectiveStatus] ?? statusConfig.reselling;
 
   const identificationFields: DataField[] = [
@@ -359,7 +359,7 @@ export default function ViewApartment() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {apartment.isAvailable && canCreateContract && !isSold && (
+              {apartment.isAvailable && !isSold && (
                 <motion.button
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
