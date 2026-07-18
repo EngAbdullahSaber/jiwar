@@ -106,7 +106,6 @@ export default function ViewApartment() {
   const [, setLocation] = useLocation();
   const id = params?.id;
   const { canCreate } = usePermissions();
-  const canCreateContract = canCreate("contract");
 
   const { data: response, isLoading } = useQuery<ApartmentResponse>({
     queryKey: ["apartment", id],
@@ -180,7 +179,11 @@ export default function ViewApartment() {
 
   /* ─── derived data ─── */
   const isSold = (apartment.contracts?.length ?? 0) > 0;
-  const effectiveStatus = isSold ? "sold" : apartment.isAvailable ? "available" : "reserved";
+  const effectiveStatus = isSold
+    ? "sold"
+    : apartment.isAvailable
+      ? "available"
+      : "reserved";
   const currentStatus = statusConfig[effectiveStatus] ?? statusConfig.reselling;
 
   const identificationFields: DataField[] = [
@@ -289,7 +292,6 @@ export default function ViewApartment() {
       url: f.url,
       ...COLORS[i % COLORS.length],
     }));
-
 
   const quickStats = [
     {

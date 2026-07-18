@@ -33,7 +33,6 @@ import api from "@/lib/api";
 import toast from "react-hot-toast";
 import { cn, scrollToFirstError } from "@/lib/utils";
 import { motion } from "framer-motion";
-import DatePicker from "../../components/shared/DatePicker";
 import { FormField } from "../../components/shared/FormField";
 
 // Form Section Component
