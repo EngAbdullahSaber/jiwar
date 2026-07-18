@@ -1,7 +1,6 @@
 ﻿import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { usePermissions } from "@/hooks/usePermissions";
 import { TopHeader } from "../../components/TopHeader";
 import { Link, useRoute, useLocation } from "wouter";
 import {
