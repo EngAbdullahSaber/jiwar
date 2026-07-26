@@ -25,6 +25,9 @@ import {
   Building2,
   Trash2,
   X,
+  RefreshCw,
+  Clock,
+  Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
@@ -47,6 +50,8 @@ interface Contract {
   paymentReferenceNumber: string;
   maintenanceFee: number;
   url: string;
+  pdfUrl: string | null;
+  pdfStatus: string;
   createdAt: string;
   updatedAt: string | null;
   client: {
@@ -127,6 +132,23 @@ export default function Contracts() {
     },
     onError: () => {
       toast.error(t("contracts.deleteError"));
+    },
+  });
+
+  const {
+    mutate: retryPdf,
+    isPending: isRetryingPdf,
+    variables: retryingContractId,
+  } = useMutation({
+    mutationFn: async (id: number) => {
+      await api.post(`/contract/${id}/retry-pdf`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      toast.success(t("contracts.pdf.retrySuccess"));
+    },
+    onError: () => {
+      toast.error(t("contracts.pdf.retryError"));
     },
   });
 
@@ -281,10 +303,10 @@ export default function Contracts() {
       headerClassName: "text-center",
       cell: (c) => (
         <div className="flex items-center justify-center gap-2">
-          {c.url && (
-            <Can I="READ" a="contract">
+          <Can I="READ" a="contract">
+            {c.pdfUrl ? (
               <a
-                href={buildImageUrl(c.url) ?? ""}
+                href={buildImageUrl(c.pdfUrl) ?? ""}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 hover:bg-[#F5F1ED] dark:hover:bg-gray-800 rounded-md text-gray-400 hover:text-[#4A1B1B] dark:hover:text-[#B39371] transition-colors"
@@ -292,8 +314,28 @@ export default function Contracts() {
               >
                 <Download className="w-4 h-4" />
               </a>
-            </Can>
-          )}
+            ) : c.pdfStatus === "FAILED" ? (
+              <button
+                onClick={() => retryPdf(c.id)}
+                disabled={isRetryingPdf && retryingContractId === c.id}
+                className="p-2 rounded-md transition-colors text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                title={t("contracts.pdf.retry")}
+              >
+                {isRetryingPdf && retryingContractId === c.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4" />
+                )}
+              </button>
+            ) : (
+              <span
+                className="p-2 text-amber-500 cursor-default"
+                title={t("contracts.pdf.pending")}
+              >
+                <Clock className="w-4 h-4" />
+              </span>
+            )}
+          </Can>
 
           <Can I="DELETE" a="contract">
             <button

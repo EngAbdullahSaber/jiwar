@@ -1208,6 +1208,12 @@
       "percentage": "Percentage (%)",
       "fixed": "Fixed Amount (SAR)",
       "valueRequired": "Please enter a valid commission value greater than 0."
+    },
+    "pdf": {
+      "retry": "PDF generation failed — click to retry",
+      "pending": "PDF is being generated — click to retry",
+      "retrySuccess": "PDF generation restarted",
+      "retryError": "Failed to retry PDF generation"
     }
   },
   "clients": {
