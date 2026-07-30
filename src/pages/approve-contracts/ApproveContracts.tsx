@@ -1,5 +1,4 @@
-﻿import { useState } from "react";
-import { buildImageUrl } from "@/lib/utils";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
@@ -11,6 +10,10 @@ import { FilterBar } from "../../components/shared/FilterBar";
 import type { FilterField } from "../../components/shared/FilterBar";
 import { DeleteDialog } from "../../components/shared/DeleteDialog";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
+import {
+  ApprovalChainStatus,
+  type ContractApprovalStep,
+} from "../../components/shared/ApprovalChainStatus";
 import { toast } from "react-hot-toast";
 
 import { Link } from "wouter";
@@ -31,10 +34,9 @@ import {
   FileText,
   Plus,
   Sparkles,
-  Download,
   Calendar,
   User,
-  Building2,
+  Briefcase,
   Trash2,
   CheckCircle2,
   Clock,
@@ -42,7 +44,6 @@ import {
   Wallet,
   ChevronRight,
   Loader2,
-  RefreshCw,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
@@ -50,44 +51,14 @@ import { format } from "date-fns";
 interface Contract {
   id: number;
   type: string;
-  hijriDate: string;
   contractDate: string;
-  contractCity: string;
-  district: string;
-  nationalId: string;
-  projectDistrict: string;
-  plotNumber: string;
-  deedNumber: string;
-  delayPenaltyAmount: number;
-  paymentType: string;
-  paidAmount: number;
-  referenceType: string;
-  paymentReferenceNumber: string;
-  maintenanceFee: number;
-  url: string;
-  pdfUrl: string | null;
-  pdfStatus: string;
-  createdAt: string;
-  updatedAt: string | null;
-  client: {
-    id: number;
-    fullName: string;
-  };
-  apartment: {
-    id: number;
-    mainName: {
-      arabic: string;
-      english: string;
-    };
-  };
-  createdBy: {
-    id: number;
-    email: string;
-  };
-  updatedBy: any;
-  salesManagerApproval: boolean;
-  contractManagerApproval: boolean;
-  financeApproval: boolean;
+  totalContractValue: number;
+  commissionBase: string | null;
+  commissionValue: number | null;
+  fullyApprovedAt: string | null;
+  client: { id: number; fullName: string } | null;
+  salesMan: { id: number; fullName: string } | null;
+  approvalSteps: ContractApprovalStep[];
 }
 
 interface ContractsResponse {
@@ -98,11 +69,26 @@ interface ContractsResponse {
   totalPages: number;
 }
 
+function getMyStep(
+  contract: Contract,
+  userId: number | undefined,
+): ContractApprovalStep | null {
+  const pending = [...contract.approvalSteps]
+    .filter((s) => s.status === "PENDING")
+    .sort((a, b) => a.order - b.order);
+  const current = pending[0];
+  if (!current) return null;
+  return current.assignedToId === userId ? current : null;
+}
+
+// `/contract-approval/pending-mine` doesn't take a search param server-side —
+// fetch a generously large page once and filter/paginate client-side, same
+// fallback approach the plan calls for when an endpoint doesn't support search.
+const FETCH_PAGE_SIZE = 200;
+
 export default function ApproveContracts() {
   const { t, i18n } = useTranslation();
   const { user } = useAppSelector((state) => state.auth);
-  const isSalesManager = user?.role?.name === "salesManager";
-  const isContractManager = user?.role?.name === "contractManager";
   const [filters, setFilters] = useState({ search: "" });
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -122,25 +108,41 @@ export default function ApproveContracts() {
   });
 
   const { data: response, isLoading } = useQuery<ContractsResponse>({
-    queryKey: ["contracts-approve", currentPage, pageSize, filters.search],
+    queryKey: ["contracts-approve-pending-mine"],
     queryFn: async () => {
-      const res = await api.get("/contract?isApproved=false", {
-        params: {
-          page: currentPage,
-          pageSize,
-          search: filters.search || undefined,
-        },
+      const res = await api.get("/contract-approval/pending-mine", {
+        params: { page: 1, pageSize: FETCH_PAGE_SIZE },
       });
       return res.data;
     },
   });
+
+  const allContracts = response?.data || [];
+
+  const filteredContracts = useMemo(() => {
+    const search = filters.search.trim().toLowerCase();
+    if (!search) return allContracts;
+    return allContracts.filter((c) => {
+      return (
+        c.id.toString().includes(search) ||
+        c.client?.fullName?.toLowerCase().includes(search) ||
+        c.salesMan?.fullName?.toLowerCase().includes(search)
+      );
+    });
+  }, [allContracts, filters.search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredContracts.length / pageSize));
+  const pagedContracts = filteredContracts.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
 
   const { mutate: deleteContract, isPending: isDeleting } = useMutation({
     mutationFn: async (id: number) => {
       await api.delete(`/contract/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contracts-approve"] });
+      queryClient.invalidateQueries({ queryKey: ["contracts-approve-pending-mine"] });
       toast.success(t("contracts.deleteSuccess"));
       setDeleteDialogOpen(false);
       setSelectedContractId(null);
@@ -150,36 +152,25 @@ export default function ApproveContracts() {
     },
   });
 
-  const {
-    mutate: retryPdf,
-    isPending: isRetryingPdf,
-    variables: retryingContractId,
-  } = useMutation({
-    mutationFn: async (id: number) => {
-      await api.post(`/contract/${id}/retry-pdf`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contracts-approve"] });
-      toast.success(t("contracts.pdf.retrySuccess"));
-    },
-    onError: () => {
-      toast.error(t("contracts.pdf.retryError"));
-    },
-  });
-
-  const { mutate: approveContract, isPending: isApproving } = useMutation({
+  const { mutate: approveStep, isPending: isApproving } = useMutation({
     mutationFn: async ({
-      id,
+      contractId,
+      stepId,
       commission,
     }: {
-      id: number;
+      contractId: number;
+      stepId: number;
       commission?: { commissionBase: string; commissionValue: number };
     }) => {
-      await api.patch(`/contract/${id}/approve`, commission ?? {});
+      await api.patch(
+        `/contract-approval/${contractId}/steps/${stepId}/approve`,
+        commission ?? {},
+      );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contracts-approve"] });
+      queryClient.invalidateQueries({ queryKey: ["contracts-approve-pending-mine"] });
       queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      queryClient.invalidateQueries({ queryKey: ["contracts-fully-approved"] });
       toast.success(t("contracts.approveSuccess"));
       setApproveDialogOpen(false);
       setCommissionDialogOpen(false);
@@ -188,7 +179,11 @@ export default function ApproveContracts() {
     },
     onError: (error: any) => {
       const msg = error?.response?.data?.message;
-      toast.error(typeof msg === "string" ? msg : t("contracts.approveError"));
+      const text =
+        typeof msg === "object"
+          ? msg?.[i18n.language === "ar" ? "arabic" : "english"]
+          : msg;
+      toast.error(text || t("contracts.approveError"));
     },
   });
 
@@ -216,33 +211,14 @@ export default function ApproveContracts() {
           </div>
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-white">
-              {c.client?.fullName}
+              {c.client?.fullName || t("common.noData")}
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {c.nationalId}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      header: t("contracts.labels.apartment"),
-      cell: (c) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-[#F5F1ED] dark:bg-gray-800 flex items-center justify-center">
-            <Building2 className="w-4 h-4 text-[#4A1B1B] dark:text-[#B39371]" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              {c.apartment
-                ? i18n.language === "ar"
-                  ? c.apartment?.mainName?.arabic
-                  : c.apartment?.mainName?.english
-                : t("common.noData")}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {c.district || c.projectDistrict}, {c.contractCity}
-            </p>
+            {c.salesMan?.fullName && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                <Briefcase className="w-3 h-3" />
+                {c.salesMan.fullName}
+              </p>
+            )}
           </div>
         </div>
       ),
@@ -250,25 +226,20 @@ export default function ApproveContracts() {
     {
       header: t("contracts.labels.contractDate"),
       cell: (c) => (
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1 text-sm text-gray-900 dark:text-white">
-            <Calendar className="w-3.5 h-3.5 text-gray-400" />
-            {format(new Date(c.contractDate), "dd/MM/yyyy")}
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            {c.hijriDate}
-          </p>
+        <div className="flex items-center gap-1 text-sm text-gray-900 dark:text-white">
+          <Calendar className="w-3.5 h-3.5 text-gray-400" />
+          {c.contractDate
+            ? format(new Date(c.contractDate), "dd/MM/yyyy")
+            : t("common.noData")}
         </div>
       ),
     },
     {
-      header: t("contracts.labels.paidAmount"),
+      header: t("contracts.labels.totalContractValue"),
       cell: (c) => (
-        <div className="flex flex-col">
-          <span className="text-sm font-bold text-[#4A1B1B] dark:text-[#B39371]">
-            {c.paidAmount.toLocaleString()} {t("common.sar")}
-          </span>
-        </div>
+        <span className="text-sm font-bold text-[#4A1B1B] dark:text-[#B39371]">
+          {(c.totalContractValue ?? 0).toLocaleString()} {t("common.sar")}
+        </span>
       ),
     },
     {
@@ -281,139 +252,65 @@ export default function ApproveContracts() {
     },
     {
       header: t("contracts.steps.title"),
-      cell: (c) => {
-        let step = "";
-        let color = "";
-
-        if (!c.salesManagerApproval) {
-          step = t("contracts.steps.salesApproval");
-          color = "text-amber-600 bg-amber-50 dark:bg-amber-900/20";
-        } else if (!c.contractManagerApproval) {
-          step = t("contracts.steps.contractManagerApproval");
-          color = "text-purple-600 bg-purple-50 dark:bg-purple-900/20";
-        } else if (!c.financeApproval) {
-          step = t("contracts.steps.financeApproval");
-          color = "text-blue-600 bg-blue-50 dark:bg-blue-900/20";
-        } else {
-          step = t("contracts.steps.completed");
-          color = "text-green-600 bg-green-50 dark:bg-green-900/20";
-        }
-
-        return (
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium ${color}`}
-          >
-            {step}
-          </span>
-        );
-      },
+      cell: (c) => (
+        <ApprovalChainStatus
+          variant="badge"
+          approvalSteps={c.approvalSteps}
+          fullyApprovedAt={c.fullyApprovedAt}
+        />
+      ),
     },
     {
       header: t("common.actions"),
       headerClassName: "text-center",
-      cell: (c) => (
-        <div className="flex items-center justify-center gap-2">
-          <Can I="UPDATE" a="contract-approval">
-            {isSalesManager && !c.salesManagerApproval && (
+      cell: (c) => {
+        const myStep = getMyStep(c, user?.id);
+        return (
+          <div className="flex items-center justify-center gap-2">
+            <Can I="UPDATE" a="contract-approval">
+              {myStep && (
+                <button
+                  onClick={() => {
+                    setSelectedContract(c);
+                    setSelectedContractId(c.id);
+                    if (myStep.isCommissionStep) {
+                      setCommissionForm({
+                        commissionBase: "PERCENTAGE",
+                        commissionValue: "",
+                      });
+                      setCommissionDialogOpen(true);
+                    } else {
+                      setApproveDialogOpen(true);
+                    }
+                  }}
+                  className="p-2 hover:bg-green-50 dark:hover:bg-green-950/30 rounded-md text-gray-400 hover:text-green-600 transition-colors"
+                  title={t("contracts.approve")}
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                </button>
+              )}
+            </Can>
+
+            <Can I="DELETE" a="contract">
               <button
                 onClick={() => {
-                  setSelectedContract(c);
-                  setCommissionForm({
-                    commissionBase: "PERCENTAGE",
-                    commissionValue: "",
-                  });
-                  setCommissionDialogOpen(true);
+                  setSelectedContractId(c.id);
+                  setDeleteDialogOpen(true);
                 }}
-                className="p-2 hover:bg-green-50 dark:hover:bg-green-950/30 rounded-md text-gray-400 hover:text-green-600 transition-colors"
-                title={t("contracts.approve")}
+                className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md text-gray-400 hover:text-red-600 transition-colors"
+                title={t("common.delete")}
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" />
               </button>
-            )}
-            {isContractManager &&
-              c.salesManagerApproval &&
-              !c.contractManagerApproval && (
-                <button
-                  onClick={() => {
-                    setSelectedContractId(c.id);
-                    setApproveDialogOpen(true);
-                  }}
-                  className="p-2 hover:bg-green-50 dark:hover:bg-green-950/30 rounded-md text-gray-400 hover:text-green-600 transition-colors"
-                  title={t("contracts.approve")}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                </button>
-              )}
-            {!isSalesManager &&
-              !isContractManager &&
-              c.salesManagerApproval &&
-              c.contractManagerApproval &&
-              !c.financeApproval && (
-                <button
-                  onClick={() => {
-                    setSelectedContractId(c.id);
-                    setApproveDialogOpen(true);
-                  }}
-                  className="p-2 hover:bg-green-50 dark:hover:bg-green-950/30 rounded-md text-gray-400 hover:text-green-600 transition-colors"
-                  title={t("contracts.approve")}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                </button>
-              )}
-          </Can>
-
-          <Can I="READ" a="contract-approval">
-            {c.pdfUrl ? (
-              <a
-                href={buildImageUrl(c.pdfUrl) ?? ""}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 hover:bg-[#F5F1ED] dark:hover:bg-gray-800 rounded-md text-gray-400 hover:text-[#4A1B1B] dark:hover:text-[#B39371] transition-colors"
-                title={t("common.download")}
-              >
-                <Download className="w-4 h-4" />
-              </a>
-            ) : c.pdfStatus === "FAILED" ? (
-              <button
-                onClick={() => retryPdf(c.id)}
-                disabled={isRetryingPdf && retryingContractId === c.id}
-                className="p-2 rounded-md transition-colors text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                title={t("contracts.pdf.retry")}
-              >
-                {isRetryingPdf && retryingContractId === c.id ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-4 h-4" />
-                )}
-              </button>
-            ) : (
-              <span
-                className="p-2 text-amber-500 cursor-default"
-                title={t("contracts.pdf.pending")}
-              >
-                <Clock className="w-4 h-4" />
-              </span>
-            )}
-          </Can>
-
-          <Can I="DELETE" a="contract-approval">
-            <button
-              onClick={() => {
-                setSelectedContractId(c.id);
-                setDeleteDialogOpen(true);
-              }}
-              className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md text-gray-400 hover:text-red-600 transition-colors"
-              title={t("common.delete")}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </Can>
-        </div>
-      ),
+            </Can>
+          </div>
+        );
+      },
     },
   ];
 
-  const contracts = response?.data || [];
+  const myPendingStep =
+    selectedContract && getMyStep(selectedContract, user?.id);
 
   return (
     <Shell>
@@ -432,7 +329,9 @@ export default function ApproveContracts() {
         isOpen={approveDialogOpen}
         onClose={() => setApproveDialogOpen(false)}
         onConfirm={() =>
-          selectedContractId && approveContract({ id: selectedContractId })
+          selectedContractId &&
+          myPendingStep &&
+          approveStep({ contractId: selectedContractId, stepId: myPendingStep.id })
         }
         title={t("contracts.approveConfirmTitle")}
         description={t("contracts.approveConfirmDescription")}
@@ -443,7 +342,7 @@ export default function ApproveContracts() {
         icon={CheckCircle2}
       />
 
-      {/* Commission Dialog — shown for Sales Manager approval step */}
+      {/* Commission Dialog — shown when the current step is the flagged commission step */}
       <Dialog
         open={commissionDialogOpen}
         onOpenChange={(open) => !open && setCommissionDialogOpen(false)}
@@ -466,7 +365,6 @@ export default function ApproveContracts() {
           </div>
 
           <div className="p-6 space-y-5">
-            {/* Commission Base */}
             <div className="space-y-2">
               <Label className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                 {t("contracts.commission.base")}
@@ -494,7 +392,6 @@ export default function ApproveContracts() {
               </div>
             </div>
 
-            {/* Commission Value */}
             <div className="space-y-2">
               <Label className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                 {t("contracts.commission.value")}
@@ -525,9 +422,13 @@ export default function ApproveContracts() {
                 />
               </div>
             </div>
+
+            <p className="text-xs text-gray-400 dark:text-gray-500">
+              {t("contracts.commission.optionalHint")}
+            </p>
           </div>
 
-          <DialogFooter className="p-4 border-t border-[#B39371]/20 dark:border-[#B39371]/10 bg-[#F5F1ED]/30 dark:bg-[#4A1B1B]/10 gap-3">
+          <DialogFooter className="p-4 border-t border-[#B39371]/20 dark:border-[#B39371]/10 bg-[#F5F1ED]/30 dark:bg-[#4A1B1B]/10 gap-3 flex-col sm:flex-row">
             <Button
               variant="ghost"
               onClick={() => setCommissionDialogOpen(false)}
@@ -535,6 +436,21 @@ export default function ApproveContracts() {
               className="rounded-md font-semibold"
             >
               {t("common.cancel")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                selectedContractId &&
+                myPendingStep &&
+                approveStep({
+                  contractId: selectedContractId,
+                  stepId: myPendingStep.id,
+                })
+              }
+              disabled={isApproving}
+              className="rounded-md font-semibold"
+            >
+              {t("contracts.commission.skip")}
             </Button>
             <Button
               onClick={() => {
@@ -547,13 +463,16 @@ export default function ApproveContracts() {
                   toast.error(t("contracts.commission.valueRequired"));
                   return;
                 }
-                approveContract({
-                  id: selectedContract!.id,
-                  commission: {
-                    commissionBase: commissionForm.commissionBase,
-                    commissionValue: value,
-                  },
-                });
+                selectedContractId &&
+                  myPendingStep &&
+                  approveStep({
+                    contractId: selectedContractId,
+                    stepId: myPendingStep.id,
+                    commission: {
+                      commissionBase: commissionForm.commissionBase,
+                      commissionValue: value,
+                    },
+                  });
               }}
               disabled={isApproving}
               className="rounded-md bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold shadow-lg min-w-[120px]"
@@ -624,7 +543,7 @@ export default function ApproveContracts() {
             <StatCard
               icon={Clock}
               label={t("contracts.pendingApproval")}
-              value={(response?.totalItems || 0).toLocaleString()}
+              value={filteredContracts.length.toLocaleString()}
               subValue={t("contracts.approveDescription")}
               color="from-amber-500 to-amber-600"
             />
@@ -642,18 +561,18 @@ export default function ApproveContracts() {
 
           <DataTable
             columns={columns}
-            data={contracts}
+            data={pagedContracts}
             isLoading={isLoading}
             loadingMessage={t("common.loading")}
             currentPage={currentPage}
-            totalPages={response?.totalPages}
-            totalItems={response?.totalItems}
+            totalPages={totalPages}
+            totalItems={filteredContracts.length}
             pageSize={pageSize}
             onPageChange={setCurrentPage}
           />
 
           {/* Empty State */}
-          {!isLoading && contracts.length === 0 && (
+          {!isLoading && filteredContracts.length === 0 && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

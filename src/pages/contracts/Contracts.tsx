@@ -1,8 +1,8 @@
 ﻿import { useState } from "react";
-import { buildImageUrl } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { downloadContractFile } from "@/lib/downloadContractFile";
 import { TopHeader } from "../../components/TopHeader";
 import { StatCard } from "../../components/shared/StatCard";
 import { DataTable } from "../../components/shared/DataTable";
@@ -15,6 +15,10 @@ import { toast } from "react-hot-toast";
 import { Link, useSearch } from "wouter";
 import { Shell } from "../../components/shared/Shell";
 import { Can } from "../../components/shared/Can";
+import {
+  ApprovalChainStatus,
+  type ContractApprovalStep,
+} from "../../components/shared/ApprovalChainStatus";
 import {
   FileText,
   Plus,
@@ -70,9 +74,8 @@ interface Contract {
     email: string;
   };
   updatedBy: any;
-  salesManagerApproval: boolean;
-  contractManagerApproval: boolean;
-  financeApproval: boolean;
+  fullyApprovedAt: string | null;
+  approvalSteps: ContractApprovalStep[];
 }
 
 interface ContractsResponse {
@@ -149,6 +152,24 @@ export default function Contracts() {
     },
     onError: () => {
       toast.error(t("contracts.pdf.retryError"));
+    },
+  });
+
+  const {
+    mutate: downloadContract,
+    isPending: isDownloading,
+    variables: downloadingContractId,
+  } = useMutation({
+    mutationFn: async (id: number) => {
+      await downloadContractFile(id);
+    },
+    onError: (error: any) => {
+      const msg = error?.response?.data?.message;
+      const text =
+        typeof msg === "object"
+          ? msg?.[i18n.language === "ar" ? "arabic" : "english"]
+          : msg;
+      toast.error(text || t("contracts.fullyApproved.downloadError"));
     },
   });
 
@@ -271,71 +292,59 @@ export default function Contracts() {
     },
     {
       header: t("contracts.steps.title"),
-      cell: (c) => {
-        let step = "";
-        let color = "";
-
-        if (!c.salesManagerApproval) {
-          step = t("contracts.steps.salesApproval");
-          color = "text-amber-600 bg-amber-50 dark:bg-amber-900/20";
-        } else if (!c.contractManagerApproval) {
-          step = t("contracts.steps.contractManagerApproval");
-          color = "text-purple-600 bg-purple-50 dark:bg-purple-900/20";
-        } else if (!c.financeApproval) {
-          step = t("contracts.steps.financeApproval");
-          color = "text-blue-600 bg-blue-50 dark:bg-blue-900/20";
-        } else {
-          step = t("contracts.steps.completed");
-          color = "text-green-600 bg-green-50 dark:bg-green-900/20";
-        }
-
-        return (
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium ${color}`}
-          >
-            {step}
-          </span>
-        );
-      },
+      cell: (c) => (
+        <ApprovalChainStatus
+          variant="badge"
+          approvalSteps={c.approvalSteps}
+          fullyApprovedAt={c.fullyApprovedAt}
+        />
+      ),
     },
     {
       header: t("common.actions"),
       headerClassName: "text-center",
       cell: (c) => (
         <div className="flex items-center justify-center gap-2">
-          <Can I="READ" a="contract">
-            {c.pdfUrl ? (
-              <a
-                href={buildImageUrl(c.pdfUrl) ?? ""}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 hover:bg-[#F5F1ED] dark:hover:bg-gray-800 rounded-md text-gray-400 hover:text-[#4A1B1B] dark:hover:text-[#B39371] transition-colors"
-                title={t("common.download")}
-              >
-                <Download className="w-4 h-4" />
-              </a>
-            ) : c.pdfStatus === "FAILED" ? (
+          {c.pdfUrl ? (
+            <Can I="READ" a="contract-download">
               <button
-                onClick={() => retryPdf(c.id)}
-                disabled={isRetryingPdf && retryingContractId === c.id}
-                className="p-2 rounded-md transition-colors text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                title={t("contracts.pdf.retry")}
+                onClick={() => downloadContract(c.id)}
+                disabled={isDownloading && downloadingContractId === c.id}
+                className="p-2 hover:bg-[#F5F1ED] dark:hover:bg-gray-800 rounded-md text-gray-400 hover:text-[#4A1B1B] dark:hover:text-[#B39371] transition-colors disabled:opacity-50"
+                title={t("contracts.fullyApproved.download")}
               >
-                {isRetryingPdf && retryingContractId === c.id ? (
+                {isDownloading && downloadingContractId === c.id ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4" />
+                  <Download className="w-4 h-4" />
                 )}
               </button>
-            ) : (
-              <span
-                className="p-2 text-amber-500 cursor-default"
-                title={t("contracts.pdf.pending")}
-              >
-                <Clock className="w-4 h-4" />
-              </span>
-            )}
-          </Can>
+            </Can>
+          ) : (
+            <Can I="READ" a="contract">
+              {c.pdfStatus === "FAILED" ? (
+                <button
+                  onClick={() => retryPdf(c.id)}
+                  disabled={isRetryingPdf && retryingContractId === c.id}
+                  className="p-2 rounded-md transition-colors text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  title={t("contracts.pdf.retry")}
+                >
+                  {isRetryingPdf && retryingContractId === c.id ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                </button>
+              ) : (
+                <span
+                  className="p-2 text-amber-500 cursor-default"
+                  title={t("contracts.pdf.pending")}
+                >
+                  <Clock className="w-4 h-4" />
+                </span>
+              )}
+            </Can>
+          )}
 
           <Can I="DELETE" a="contract">
             <button

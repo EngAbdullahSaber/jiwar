@@ -18,7 +18,9 @@ import {
   ShieldAlert,
   PieChart,
   GitBranch,
-  Truck
+  Truck,
+  Workflow,
+  FileCheck2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -45,7 +47,9 @@ const menuItems: MenuItem[] = [
   { icon: UserCircle,      label: "salesTeam",        path: "/salesman",          resource: "salesman"            },
   { icon: FileCheck,       label: "contracts",        path: "/contracts",         resource: "contract"            },
   { icon: FileCheck,       label: "approveContracts", path: "/approve-contracts", resource: "contract-approval"   },
+  { icon: FileCheck2,      label: "fullyApprovedContracts", path: "/contracts/fully-approved", resource: "contract-fully-approved" },
   { icon: FileText,        label: "contractTemplates", path: "/contract-templates", resource: "contract-template"  },
+  { icon: Workflow,        label: "approvalWorkflows", path: "/approval-workflows", resource: "approval-workflow-template" },
   { icon: PieChart,        label: "financeDashboard", path: "/finance-dashboard", resource: "finance-dashboard"   },
   { icon: ShieldAlert,     label: "roles",            path: "/roles",             resource: "role-permission"     },
   { icon: Users,           label: "users",            path: "/users",             resource: "user"                },

@@ -136,7 +136,9 @@
     "banks": "Banks",
     "financeDashboard": "Finance Dashboard",
     "stages": "Stages",
-    "myProfile": "My Profile"
+    "myProfile": "My Profile",
+    "approvalWorkflows": "Approval Workflows",
+    "fullyApprovedContracts": "Fully Approved Contracts"
   },
   "financeDashboard": {
     "title": "Finance Dashboard",
@@ -336,7 +338,10 @@
       "project-media": "Project Media",
       "apartment-media": "Apartment Media",
       "contract-template": "Contract Templates",
-      "supplier": "Suppliers"
+      "supplier": "Suppliers",
+      "approval-workflow-template": "Approval Workflow Templates",
+      "contract-fully-approved": "Fully Approved Contracts",
+      "contract-download": "Contract Downloads"
     },
     "moduleAccess": "Module access",
     "resourceDescriptions": {
@@ -367,7 +372,10 @@
       "project-media": "Manage project images and media files",
       "apartment-media": "Manage apartment images and media files",
       "contract-template": "Manage PDF contract templates and dynamic fields",
-      "supplier": "Manage and track suppliers for procurement"
+      "supplier": "Manage and track suppliers for procurement",
+      "approval-workflow-template": "Configure ordered approval chains per contract type",
+      "contract-fully-approved": "View contracts that have completed their full approval chain",
+      "contract-download": "Download fully approved contract files"
     },
     "modules": {
       "dashboard": "Dashboard",
@@ -627,7 +635,7 @@
     "profile": {
       "title": "Project Profile",
       "noStages": "No construction stages defined",
-      "noImages": "No Photos Available",
+      "noImages": "No visual assets found",
       "addFirstStage": "Add First Stage",
       "infoTitle": "Project Information",
       "internalId": "Internal ID / Identity",
@@ -639,7 +647,6 @@
       "avgPerStage": "Avg per Stage",
       "docsTitle": "Project Documents",
       "noDocs": "No documents attached",
-      "noImages": "No visual assets found",
       "projectTimeline": "Project Timeline",
       "projectStart": "Start",
       "projectEnd": "End",
@@ -1134,7 +1141,6 @@
       "landValueText": "Land Value (Text)",
       "investmentAmount": "Investment Amount",
       "investmentAmountText": "Investment Amount (Text)",
-      "totalContractValue": "Total Contract Value",
       "totalContractValueText": "Total Contract Value (Text)",
       "paymentType": "Payment Type",
       "referenceType": "Reference Type",
@@ -1195,10 +1201,10 @@
     "approving": "Approving...",
     "steps": {
       "title": "Next Step",
-      "salesApproval": "Sales Manager Approval",
-      "contractManagerApproval": "Contract Manager Approval",
-      "financeApproval": "Finance Manager Approval",
-      "completed": "Fully Approved"
+      "waitingFor": "Waiting for {{name}}",
+      "stepOf": "Step {{current}} of {{total}}",
+      "completed": "Fully Approved",
+      "noApprovalChain": "No approval chain configured"
     },
     "commission": {
       "title": "Add Salesman Commission",
@@ -1207,13 +1213,23 @@
       "value": "Commission Value",
       "percentage": "Percentage (%)",
       "fixed": "Fixed Amount (SAR)",
-      "valueRequired": "Please enter a valid commission value greater than 0."
+      "valueRequired": "Please enter a valid commission value greater than 0.",
+      "skip": "Skip & Approve",
+      "optionalHint": "Optional — you can approve this step without setting a commission."
     },
     "pdf": {
       "retry": "PDF generation failed — click to retry",
       "pending": "PDF is being generated — click to retry",
       "retrySuccess": "PDF generation restarted",
       "retryError": "Failed to retry PDF generation"
+    },
+    "fullyApproved": {
+      "title": "Fully Approved Contracts",
+      "description": "Contracts that have completed their full approval chain",
+      "approvedAt": "Approval Status",
+      "download": "Download Contract",
+      "downloadError": "Failed to download contract",
+      "empty": "No Fully Approved Contracts"
     }
   },
   "clients": {
@@ -1603,6 +1619,78 @@
       "title": "Required PDF Field Names",
       "description": "Your PDF template must use the following exact field names so the system can extract and fill them automatically:",
       "note": "Any other field names in the PDF will be treated as free-text fields."
+    }
+  },
+  "approvalWorkflows": {
+    "title": "Approval Workflows",
+    "management": "Approval Workflow Management",
+    "description": "Configure ordered approval chains per contract type",
+    "add": "Add Workflow",
+    "create": "Create Workflow",
+    "newWorkflow": "New Approval Workflow",
+    "edit": "Edit Workflow",
+    "editTitle": "Edit Approval Workflow",
+    "save": "Save",
+    "active": "Active",
+    "inactive": "Inactive",
+    "isActive": "Active",
+    "isActiveDesc": "Inactive templates are not applied to newly created contracts",
+    "addApprover": "Add Approver",
+    "removeApprover": "Remove Approver",
+    "moveUp": "Move Up",
+    "moveDown": "Move Down",
+    "commissionStep": "Commission Step",
+    "commissionStepHint": "Only one approver in the chain may be flagged as the commission step. That approver alone may set the commission base/value when approving their step.",
+    "eligibilityHint": "Only users whose role has update permission on \"contract-approval\" can meaningfully approve a step — choose approvers accordingly.",
+    "atLeastOneApprover": "Add at least one approver",
+    "duplicateApproverError": "The same approver cannot appear more than once in the chain",
+    "timelineTitle": "Approval Chain",
+    "noStepsForContract": "No approval chain configured for this contract",
+    "labels": {
+      "name": "Workflow Name",
+      "nameEn": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "contractType": "Contract Type",
+      "steps": "Steps",
+      "status": "Status",
+      "approver": "Approver"
+    },
+    "placeholders": {
+      "search": "Search workflows...",
+      "nameEn": "e.g. Apartment Sale Approval",
+      "nameAr": "مثال: موافقة بيع شقة",
+      "selectApprover": "Select approver...",
+      "searchUsers": "Search users..."
+    },
+    "sections": {
+      "naming": "Workflow Identity",
+      "namingDesc": "Provide bilingual names to identify this approval workflow",
+      "contractType": "Contract Type",
+      "contractTypeDesc": "Select the contract type this workflow applies to",
+      "contractTypeImmutable": "The contract type cannot be changed after creation — delete and recreate the workflow to repoint it",
+      "approvers": "Approval Chain",
+      "approversDesc": "Add approvers in the order they must approve, and flag at most one as the commission step"
+    },
+    "stats": {
+      "total": "Total Workflows",
+      "totalDesc": "Configured approval workflow templates"
+    },
+    "deleteTitle": "Delete Approval Workflow",
+    "deleteDescription": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+    "success": {
+      "create": "Approval workflow created successfully",
+      "update": "Approval workflow updated successfully",
+      "delete": "Approval workflow deleted successfully"
+    },
+    "errors": {
+      "create": "Failed to create approval workflow",
+      "update": "Failed to update approval workflow",
+      "delete": "Failed to delete approval workflow"
+    },
+    "empty": {
+      "title": "No Approval Workflows Found",
+      "description": "No workflows match your search criteria.",
+      "createFirst": "Start by creating your first approval workflow"
     }
   }
 }

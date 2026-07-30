@@ -79,6 +79,10 @@ import ContractTemplates from "@/pages/contract-templates/ContractTemplates";
 import CreateContractTemplate from "@/pages/contract-templates/CreateContractTemplate";
 import ViewContractTemplate from "@/pages/contract-templates/ViewContractTemplate";
 import UpdateContractTemplate from "@/pages/contract-templates/UpdateContractTemplate";
+import ApprovalWorkflows from "@/pages/approval-workflows/ApprovalWorkflows";
+import CreateApprovalWorkflow from "@/pages/approval-workflows/CreateApprovalWorkflow";
+import UpdateApprovalWorkflow from "@/pages/approval-workflows/UpdateApprovalWorkflow";
+import FullyApprovedContracts from "@/pages/contracts/FullyApprovedContracts";
 
 import { useLocation } from "wouter";
 
@@ -406,6 +410,34 @@ function Router() {
           component={CreateContract}
           resource="contract"
           action="CREATE"
+        />
+      </Route>
+      <Route path="/contracts/fully-approved">
+        <ProtectedRoute
+          component={FullyApprovedContracts}
+          resource="contract-fully-approved"
+          action="READ"
+        />
+      </Route>
+
+      <Route path="/approval-workflows">
+        <ProtectedRoute
+          component={ApprovalWorkflows}
+          resource="approval-workflow-template"
+        />
+      </Route>
+      <Route path="/approval-workflows/new">
+        <ProtectedRoute
+          component={CreateApprovalWorkflow}
+          resource="approval-workflow-template"
+          action="CREATE"
+        />
+      </Route>
+      <Route path="/approval-workflows/:id/edit">
+        <ProtectedRoute
+          component={UpdateApprovalWorkflow}
+          resource="approval-workflow-template"
+          action="UPDATE"
         />
       </Route>
 

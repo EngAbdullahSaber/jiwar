@@ -23,14 +23,19 @@ import {
   PhoneCall,
   MessageCircle,
   Share2,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { Shell } from "../../components/shared/Shell";
-import { useQuery } from "@tanstack/react-query";
+import { Can } from "../../components/shared/Can";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { downloadContractFile } from "@/lib/downloadContractFile";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn, buildImageUrl } from "@/lib/utils";
+import toast from "react-hot-toast";
 
 interface CommonEntity {
   id: number;
@@ -173,6 +178,24 @@ export default function ViewClient() {
   const [, setLocation] = useLocation();
   const id = params?.id;
   const isRtl = i18n.language === "ar";
+
+  const {
+    mutate: downloadContract,
+    isPending: isDownloading,
+    variables: downloadingContractId,
+  } = useMutation({
+    mutationFn: async (contractId: number) => {
+      await downloadContractFile(contractId);
+    },
+    onError: (error: any) => {
+      const msg = error?.response?.data?.message;
+      const text =
+        typeof msg === "object"
+          ? msg?.[i18n.language === "ar" ? "arabic" : "english"]
+          : msg;
+      toast.error(text || t("contracts.fullyApproved.downloadError"));
+    },
+  });
 
   const handleShare = async (client: Client) => {
     const text = [
@@ -563,14 +586,25 @@ export default function ViewClient() {
                         </div>
                       </div>
                       {contract.pdfUrl && (
-                        <a
-                          href={buildImageUrl(contract.pdfUrl) ?? ""}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 text-gray-400 hover:text-[#B39371] hover:bg-[#B39371]/10 rounded-md transition-all"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </a>
+                        <Can I="READ" a="contract-download">
+                          <button
+                            type="button"
+                            onClick={() => downloadContract(contract.id)}
+                            disabled={
+                              isDownloading &&
+                              downloadingContractId === contract.id
+                            }
+                            title={t("contracts.fullyApproved.download")}
+                            className="p-1.5 text-gray-400 hover:text-[#B39371] hover:bg-[#B39371]/10 rounded-md transition-all disabled:opacity-50"
+                          >
+                            {isDownloading &&
+                            downloadingContractId === contract.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4" />
+                            )}
+                          </button>
+                        </Can>
                       )}
                     </div>
                     <div className="grid grid-cols-3 gap-4 mt-3 pt-3 border-t border-gray-50 dark:border-gray-800/50">
